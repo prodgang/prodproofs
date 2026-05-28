@@ -111,8 +111,8 @@ def equiv (x y : PreProdNum) : Prop :=
   normalize x = normalize y
 
 
-theorem equiv_refl : ∀ x, equiv x x := by
-  intro x; cases x <;> simp only [equiv]
+theorem equiv_refl (x : PreProdNum) : equiv x x := by
+  cases x <;> simp only [equiv]
 
 theorem equiv_symm {x y : PreProdNum }: equiv x y → equiv y x := by
   intro h
@@ -130,21 +130,12 @@ instance : Setoid PreProdNum where
 
 
 @[simp]
-lemma equiv_zero_eq_zero {x : PreProdNum} : equiv zero x →  x = zero := by
-  intro hequiv
-  simp only [equiv] at hequiv
-  cases x
-  case zero => rfl
-  case brak xs => simp_all only [normalize, reduceCtorEq]
-
+lemma equiv_zero_eq_zero {x : PreProdNum} : equiv zero x → x = zero := by
+  cases x <;> simp [equiv, normalize]
 
 @[simp]
-lemma zero_equiv_eq_zero {x : PreProdNum} : equiv x zero →  x = zero := by
-  intro hequiv
-  simp only [equiv] at hequiv
-  cases x
-  case zero => rfl
-  case brak xs => simp_all only [normalize, reduceCtorEq]
+lemma zero_equiv_eq_zero {x : PreProdNum} : equiv x zero → x = zero := by
+  cases x <;> simp [equiv, normalize]
 
 
 lemma equiv_normalize_eq {x y : PreProdNum }: equiv x y → normalize x = normalize y := by
@@ -158,7 +149,7 @@ lemma brak_map_normalize (xs : List PreProdNum) :
      (brak (List.map normalize xs)).equiv (brak xs) := by
   simp only [equiv, normalize, List.map_map, brak.injEq]
   congr 1
-  simp only [List.map_inj_left, Function.comp_apply, normalize_idem, implies_true]
+  simp [normalize_idem]
 
 
 
@@ -167,6 +158,7 @@ lemma brak_map_normalize (xs : List PreProdNum) :
 
 def allzero (xs : List PreProdNum ): Prop := xs = List.replicate xs.length zero
 
+/-- `allzero xs` is decidable whenever equality on `PreProdNum` is. -/
 instance decidable_allzero (xs : List PreProdNum) [DecidableEq PreProdNum] :
   Decidable (allzero xs) := by
   dsimp only [allzero]
@@ -175,32 +167,21 @@ instance decidable_allzero (xs : List PreProdNum) [DecidableEq PreProdNum] :
 
 lemma allzero_iff {xs : List PreProdNum} : allzero xs ↔ ∀ x ∈ xs, x = zero := by
   simp only [allzero]
-  constructor
-  . intro haz
-    apply (List.eq_replicate_iff.mp haz).2
-  . intro h
-    apply List.eq_replicate_iff.mpr
-    constructor
-    . rfl
-    . exact h
+  exact ⟨fun h ↦ (List.eq_replicate_iff.mp h).2,
+         fun h ↦ List.eq_replicate_iff.mpr ⟨rfl, h⟩⟩
 
 
 
-lemma not_allzero_append_zero {xs : List PreProdNum} (hnaz: ¬ PreProdNum.allzero (xs ++ [zero])) : ¬ PreProdNum.allzero xs := by
-  simp_all [allzero]
-  by_contra haz
+lemma not_allzero_append_zero {xs : List PreProdNum} (hnaz : ¬ allzero (xs ++ [zero])) : ¬ allzero xs := by
+  intro haz; apply hnaz
+  simp only [allzero_iff, List.mem_append, List.mem_singleton] at *
+  rintro x (h | rfl)
+  · exact haz x h
+  · rfl
 
-  have hazz : List.replicate (xs.length + 1) zero = xs ++ [zero] := by
-    rw [haz]
-    apply List.replicate_eq_append_iff.mpr
-    constructor
-    simp only [List.length_replicate, List.length_cons, List.length_nil, Nat.zero_add]
-    constructor
-    simp only [List.length_replicate]
-    simp only [List.length_cons, List.length_nil, Nat.zero_add, List.replicate_one]
 
-  exact hnaz hazz.symm
-
+lemma allzero_cons_iff {x : PreProdNum} {xs : List PreProdNum} : allzero (x :: xs) ↔ x = zero ∧ allzero xs := by
+  simp only [allzero, List.length_cons, List.replicate_succ, List.cons.injEq]
 
 lemma allzero_cons {x : PreProdNum} {xs : List PreProdNum} (haz : allzero (x::xs)) : x = zero ∧ allzero xs := by
   simp_all only [allzero, List.length_cons]
@@ -214,7 +195,7 @@ lemma allzero_get_zero {xs : List PreProdNum} (h : allzero xs) (i : ℕ) : get x
   | cons xh xt ih =>
     cases i with
     | zero => rw [get_cons_zero]; exact h xh (by simp only [List.mem_cons, true_or])
-    | succ n => rw [get_cons_succ]; exact ih (fun x hm => h x (List.mem_cons_of_mem _ hm)) n
+    | succ n => rw [get_cons_succ]; exact ih (fun x hm ↦ h x (List.mem_cons_of_mem _ hm)) n
 
 
 
@@ -223,15 +204,13 @@ lemma trim_eq_nil_iff {xs : List PreProdNum} : trim xs = [] ↔ PreProdNum.allze
   | nil => simp only [allzero, trim_nil, List.length_nil, List.replicate_zero]
   | append_singleton ys y ih =>
     constructor
-    . intro htrim
-      cases y
-      . simp only [allzero, List.length_append, List.length_cons, List.length_nil, Nat.zero_add, List.replicate_succ', List.append_cancel_right_eq]
+    · intro htrim
+      rcases y with _ | zs
+      · simp only [allzero, List.length_append, List.length_cons, List.length_nil, Nat.zero_add, List.replicate_succ', List.append_cancel_right_eq]
         simp only [trim_append_zero] at htrim
         exact ih.mp htrim
-      . rename_i zs
-        absurd htrim
-        apply trim_append_brak_neq_nil
-    . intro heqz
+      · exact absurd htrim (trim_append_brak_neq_nil _ _)
+    · intro heqz
       simp_all only [allzero, List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
       simp only [List.replicate_succ', List.append_singleton_inj, trim_append_zero] at heqz ⊢
       have h :=  ih.mpr heqz.1
@@ -253,18 +232,21 @@ lemma trim_cons {x : PreProdNum} {xs : List PreProdNum} : trim (x::xs) = if (all
     induction xs using List.reverseRecOn with
     | nil =>
       rw [trim_nil]
-      simp only [trim, List.rdropWhile_eq_self_iff, ne_eq, List.cons_ne_self, not_false_eq_true, List.getLast_singleton, beq_iff_eq, forall_const]
-      simp only [allzero, List.length_cons, List.length_nil, Nat.zero_add, List.replicate_one, List.cons.injEq, and_true] at hneg
-      exact hneg
+      simp only [allzero, List.length_cons, List.length_nil, Nat.zero_add,
+        List.replicate_one, List.cons.injEq, and_true] at hneg
+      simp only [trim, List.rdropWhile, List.reverse_singleton, List.dropWhile]
+      split
+      · rename_i hx; rw [beq_iff_eq] at hx; exact absurd hx hneg
+      · rfl
     | append_singleton xh xt ih =>
       rw [← List.cons_append] at ⊢ hneg
       cases xt
-      . -- xt = zero
+      · -- xt = zero
         rw [trim_append_zero, trim_append_zero]
         --rw [← List.cons_append] at hneg
         have htneg := not_allzero_append_zero hneg
         exact ih htneg
-      . -- xt = brak
+      · -- xt = brak
         simp only [trim_append_brak_eq_self]
         simp only [List.cons_append]
 
@@ -275,32 +257,28 @@ lemma trim_cons_congr (a : PreProdNum) {as bs : List PreProdNum}
   simp only [trim_cons]
   have haz : allzero (a :: as) ↔ allzero (a :: bs) := by
     constructor <;> intro haz <;> obtain ⟨ha, hazs⟩ := allzero_cons haz
-    · exact allzero_iff.mpr fun x hx => (List.mem_cons.mp hx).elim
+    · exact allzero_iff.mpr fun x hx ↦ (List.mem_cons.mp hx).elim
         (·.trans ha) (allzero_iff.mp (trim_eq_nil_iff.mp (h ▸ trim_eq_nil_iff.mpr hazs)) x)
-    · exact allzero_iff.mpr fun x hx => (List.mem_cons.mp hx).elim
+    · exact allzero_iff.mpr fun x hx ↦ (List.mem_cons.mp hx).elim
         (·.trans ha) (allzero_iff.mp (trim_eq_nil_iff.mp (h.symm ▸ trim_eq_nil_iff.mpr hazs)) x)
   simp only [haz, h]
 
 theorem cons_equiv_cons_iff {x y : PreProdNum} {xs ys : List PreProdNum} : (x.equiv y ∧ (brak xs).equiv (brak ys)) ↔ (brak (x :: xs)).equiv (brak (y :: ys)) := by
-constructor
-. intro ⟨hxy, hbb⟩
-  simp_all only [equiv, normalize, brak.injEq, List.map_cons]
-  exact trim_cons_congr _ hbb
-. intro h
-  simp_all only [equiv, normalize, List.map_cons, trim_cons, brak.injEq]
-  split at h <;> split at h
-  . -- [] []
-    rename_i hxxs_az hyys_az
-    obtain ⟨hxz, hxs_az⟩ := allzero_cons hxxs_az
-    obtain ⟨hyz, hys_az⟩ := allzero_cons hyys_az
-    constructor
-    . rw [hxz, hyz]
-    . rw [trim_allzero_eq_nil hxs_az, trim_allzero_eq_nil hys_az]
-  . simp_all only [List.nil_eq, reduceCtorEq]
-  . simp_all only [reduceCtorEq]
-  . -- xs ys
-    rename_i hxs_naz hys_naz
-    simp_all only [List.cons.injEq, and_self]
+  constructor
+  · intro ⟨hxy, hbb⟩
+    simp_all only [equiv, normalize, brak.injEq, List.map_cons]
+    exact trim_cons_congr _ hbb
+  · intro h
+    simp_all only [equiv, normalize, List.map_cons, trim_cons, brak.injEq]
+    split at h <;> split at h
+    · -- [] []
+      rename_i hxxs_az hyys_az
+      obtain ⟨hxz, hxs_az⟩ := allzero_cons hxxs_az
+      obtain ⟨hyz, hys_az⟩ := allzero_cons hyys_az
+      exact ⟨by rw [hxz, hyz], by rw [trim_allzero_eq_nil hxs_az, trim_allzero_eq_nil hys_az]⟩
+    · simp_all only [List.nil_eq, reduceCtorEq]
+    · simp_all only [reduceCtorEq]
+    · simp_all only [List.cons.injEq, and_self]
 
 lemma brak_equiv_nil_iff_allzero {xs : List PreProdNum} : (brak xs).equiv nil ↔ allzero xs := by
   simp only [equiv, normalize, List.map_nil, trim_nil, brak.injEq]
@@ -314,14 +292,11 @@ lemma brak_equiv_nil_iff_allzero {xs : List PreProdNum} : (brak xs).equiv nil �
     rw [h y hy, normalize_zero]
 
 
-lemma nil_equiv_brak_iff_allzero {xs : List PreProdNum} : nil.equiv (brak xs) ↔ allzero xs := by
-  constructor
-  · intro h; exact brak_equiv_nil_iff_allzero.mp (equiv_symm h)
-  · intro h; exact equiv_symm (brak_equiv_nil_iff_allzero.mpr h)
+lemma nil_equiv_brak_iff_allzero {xs : List PreProdNum} : nil.equiv (brak xs) ↔ allzero xs :=
+  ⟨fun h ↦ brak_equiv_nil_iff_allzero.mp (equiv_symm h),
+   fun h ↦ equiv_symm (brak_equiv_nil_iff_allzero.mpr h)⟩
 
 end PreProdNum
-
-
 
 /-- Productive numbers as a quotient type -/
 def ProdNum := Quotient PreProdNum.instSetoid
@@ -338,6 +313,7 @@ def zero : ProdNum := mk PreProdNum.zero
 def rep : ProdNum → PreProdNum :=
   Quotient.lift PreProdNum.normalize @PreProdNum.equiv_normalize_eq
 
+/-- Construct a `ProdNum` from a list of `ProdNum` children. -/
 def ofList (xs : List ProdNum) : ProdNum :=
   mk (PreProdNum.brak (xs.map rep))
 
@@ -402,7 +378,7 @@ lemma eq_mk_brak_of_rep {x : ProdNum} {xs : List PreProdNum} (h : x.rep = PrePro
 
   Every ProdNum operation `F` is defined via `Quotient.liftOn₂`, so `F (mk a) (mk b) = mk (f a b)`
   holds definitionally (proved by `rfl`). The `lift_eq₁/₂/₃` lemmas encapsulate the full
-  `Quotient.ind + Eq.trans + congr_arg mk` pattern, making every ProdNum lifting theorem a one-liner. -/
+  `Quotient.ind + Eq.trans + congr_arg mk` pattern, simplifying many ProdNum lifting theorems. -/
 
 /-- Lift a unary ProdNum equation from a PreProdNum equation. -/
 lemma lift_eq₁ {F G : ProdNum → ProdNum} {f g : PreProdNum → PreProdNum}
@@ -410,7 +386,7 @@ lemma lift_eq₁ {F G : ProdNum → ProdNum} {f g : PreProdNum → PreProdNum}
     (hF : ∀ a, F (mk a) = mk (f a) := by intro _; rfl)
     (hG : ∀ a, G (mk a) = mk (g a) := by intro _; rfl) :
     ∀ x, F x = G x :=
-  Quotient.ind (fun a => (hF a).trans ((congr_arg mk (h a)).trans (hG a).symm))
+  Quotient.ind (fun a ↦ (hF a).trans ((congr_arg mk (h a)).trans (hG a).symm))
 
 /-- Lift a binary ProdNum equation from a PreProdNum equation. -/
 lemma lift_eq₂ {F G : ProdNum → ProdNum → ProdNum} {f g : PreProdNum → PreProdNum → PreProdNum}
@@ -418,7 +394,7 @@ lemma lift_eq₂ {F G : ProdNum → ProdNum → ProdNum} {f g : PreProdNum → P
     (hF : ∀ a b, F (mk a) (mk b) = mk (f a b) := by intro _ _; rfl)
     (hG : ∀ a b, G (mk a) (mk b) = mk (g a b) := by intro _ _; rfl) :
     ∀ x y, F x y = G x y :=
-  fun x y => Quotient.ind₂ (fun a b =>
+  fun x y ↦ Quotient.ind₂ (fun a b ↦
     (hF a b).trans ((congr_arg mk (h a b)).trans (hG a b).symm)) x y
 
 /-- Lift a ternary ProdNum equation from a PreProdNum equation. -/
@@ -428,7 +404,7 @@ lemma lift_eq₃ {F G : ProdNum → ProdNum → ProdNum → ProdNum}
     (hF : ∀ a b c, F (mk a) (mk b) (mk c) = mk (f a b c) := by intro _ _ _; rfl)
     (hG : ∀ a b c, G (mk a) (mk b) (mk c) = mk (g a b c) := by intro _ _ _; rfl) :
     ∀ x y z, F x y z = G x y z :=
-  fun x y z => Quotient.inductionOn₃ x y z (fun a b c =>
+  fun x y z ↦ Quotient.inductionOn₃ x y z (fun a b c ↦
     (hF a b c).trans ((congr_arg mk (h a b c)).trans (hG a b c).symm))
 
 end ProdNum

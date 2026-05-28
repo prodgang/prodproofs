@@ -36,10 +36,12 @@ namespace PreProdNum
 abbrev nil : PreProdNum := brak []
 
 @[simp]
-lemma zero_ne_brak {xs : List PreProdNum} : zero ≠ brak xs := by simp only [ne_eq, reduceCtorEq, not_false_eq_true]
+lemma zero_ne_brak {xs : List PreProdNum} : zero ≠ brak xs := by
+  simp only [ne_eq, reduceCtorEq, not_false_eq_true]
 
 @[simp]
-lemma brak_ne_zero {xs : List PreProdNum} : brak xs ≠ zero := by simp only [ne_eq, reduceCtorEq, not_false_eq_true]
+lemma brak_ne_zero {xs : List PreProdNum} : brak xs ≠ zero := by
+  simp only [ne_eq, reduceCtorEq, not_false_eq_true]
 
 /-- Access the i-th element of a list, defaulting to zero. -/
 def get (xs : List PreProdNum) (i : ℕ) : PreProdNum := xs.getD i zero
@@ -61,20 +63,19 @@ lemma get_replicate_nil_pos (j : ℕ) :
   | zero => simp only [List.replicate_zero, List.nil_append, get_cons_zero]
   | succ n ih => simp only [List.replicate_succ, List.cons_append, get_cons_succ, ih]
 
-/- converse not true cos zero always in the tail -/
 lemma mem_imp_exists_get { x : PreProdNum } {xs : List PreProdNum } (h : x ∈ xs) : ∃ i, get xs i = x := by
   induction xs with
   | nil => contradiction
   | cons xh xt ih =>
-    --rw [List.mem_cons] at h
     cases List.mem_cons.mp h with
-    | inl hhead => use 0; simp; exact hhead.symm
+    | inl hhead => use 0; simp only [get_cons_zero]; exact hhead.symm
     | inr htail => obtain ⟨i, hi⟩ := ih htail; use i+1; rw [get_cons_succ]; exact hi
 
 
 
 -- Decidable equality via mutual structural recursion; BEq and LawfulBEq synthesize automatically.
 mutual
+  /-- Decidable equality on `PreProdNum` by structural recursion. -/
   def decEqRaw : (a b : PreProdNum) → Decidable (a = b)
     | .zero,    .zero   => isTrue rfl
     | .zero,    .brak _ => isFalse (by simp only [zero_ne_brak, not_false_eq_true])
@@ -84,6 +85,7 @@ mutual
       | isTrue h  => isTrue (congrArg PreProdNum.brak h)
       | isFalse h => isFalse (by simp only [brak.injEq, h, not_false_eq_true])
 
+  /-- Decidable equality on `List PreProdNum` by structural recursion. -/
   def decEqList : (as bs : List PreProdNum) → Decidable (as = bs)
     | [],    []    => isTrue rfl
     | [],    _::_  => isFalse (by simp only [List.nil_eq, reduceCtorEq, not_false_eq_true])
@@ -97,6 +99,7 @@ mutual
         | isFalse h  => isFalse (by simp only [List.cons.injEq, h, and_false, not_false_eq_true])
 end
 
+/-- `PreProdNum` has decidable equality, synthesized from `decEqRaw`. -/
 instance : DecidableEq PreProdNum := decEqRaw
 
 /-- Induction principle for PreProdNum first -/
@@ -106,7 +109,7 @@ theorem induction {P : PreProdNum → Prop}
     (x : PreProdNum) : P x :=
   match x with
   | zero => h_zero
-  | brak xs => h_brak xs (fun x _ => induction h_zero h_brak x)
+  | brak xs => h_brak xs (fun x _ ↦ induction h_zero h_brak x)
 
 theorem induction_list {P : PreProdNum → Prop}
     (h_zero : P zero)
@@ -120,9 +123,7 @@ theorem induction_list {P : PreProdNum → Prop}
       induction xs with
       | nil => exact h_nil
       | cons xh xs ihxs =>
-        apply h_cons
-        . apply ih; exact List.mem_cons_self
-        . apply ihxs; intro x hx; apply ih; exact (List.mem_cons_of_mem xh hx)
+        exact h_cons _ _ (ih _ List.mem_cons_self) (ihxs fun x hx ↦ ih _ (List.mem_cons_of_mem xh hx))
 
 
 theorem induction₂
@@ -134,11 +135,9 @@ theorem induction₂
      P (brak xs) (brak ys)) :
   ∀ x y, P x y := by
   intro x y
-  -- outer induction on x, generalizing y so ih_x : ∀ x'∈xs, ∀ y, P x' y
   induction x using induction generalizing y with
   | h_zero      => exact h_zero_left y
   | h_brak xs ih_x =>
-    -- inner induction on y; ih_x already speaks for ALL y
     induction y using induction with
     | h_zero      => exact h_zero_right (brak xs)
     | h_brak ys   =>
@@ -163,8 +162,8 @@ theorem induction_list₂
     | h_zero => exact h_zero_left _
     | h_nil =>
       cases y
-      . exact h_zero_right _
-      . exact h_nil_left _
+      · exact h_zero_right _
+      · exact h_nil_left _
     | h_cons xh xts hx hxs =>
       cases y with
       | zero => exact h_zero_right _
@@ -173,8 +172,8 @@ theorem induction_list₂
         | nil => exact h_nil_right _
         | cons yh yts =>
           apply h_cons_cons
-          . exact (hx _)
-          . exact (hxs _)
+          · exact (hx _)
+          · exact (hxs _)
 
 theorem induction_list₃
  {P : PreProdNum → PreProdNum → PreProdNum → Prop}
@@ -193,10 +192,10 @@ theorem induction_list₃
     | h_zero => exact h_zero_left _ _
     | h_nil =>
       cases y
-      . exact h_zero_mid _ _
-      . cases z
-        . exact h_zero_right _ _
-        . exact h_nil_left _ _
+      · exact h_zero_mid _ _
+      · cases z
+        · exact h_zero_right _ _
+        · exact h_nil_left _ _
     | h_cons x xs hx hxs =>
       cases y with
       | zero => exact h_zero_mid _ _
@@ -211,8 +210,8 @@ theorem induction_list₃
             | nil => exact h_nil_right _ _
             | cons z zs =>
               apply h_cons_cons_cons
-              . exact hx _ _
-              . exact hxs _ _
+              · exact hx _ _
+              · exact hxs _ _
 
 theorem induction_list₄
  {P : PreProdNum → PreProdNum → PreProdNum → PreProdNum → Prop}
@@ -233,12 +232,12 @@ theorem induction_list₄
     | h_zero => exact h_zero1 _ _ _
     | h_nil =>
       cases x
-      . exact h_zero2 _ _ _
-      . cases y
-        . exact h_zero3 _ _ _
-        . cases z
-          . exact h_zero4 _ _ _
-          . exact h_nil1 _ _ _
+      · exact h_zero2 _ _ _
+      · cases y
+        · exact h_zero3 _ _ _
+        · cases z
+          · exact h_zero4 _ _ _
+          · exact h_nil1 _ _ _
     | h_cons x xs hx hxs =>
       cases x with
       | zero => exact h_zero2 _ _ _
@@ -259,7 +258,7 @@ theorem induction_list₄
                 | nil => exact h_nil4 _ _ _
                 | cons z zs =>
                   apply h_cons_cons_cons_cons
-                  . exact hx _ _ _
-                  . exact hxs _ _ _
+                  · exact hx _ _ _
+                  · exact hxs _ _ _
 
 end PreProdNum

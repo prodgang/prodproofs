@@ -25,6 +25,8 @@ to `nil = brak []`. This is the productive analogue of square-free natural numbe
 
 namespace PreProdNum
 
+/-- A list is *shallow* if every element is either `zero` or equivalent to `nil`:
+    the productive analogue of a square-free natural number. -/
 def shallow : List PreProdNum → Prop
   | []      => True
   | x :: xs => (x = zero ∨ ∃ ys, x = brak ys ∧ allzero ys) ∧ shallow xs
@@ -42,13 +44,13 @@ lemma shallow_iff_pleq_nil {xs : List PreProdNum} :
       | cons xh xt ih =>
         simp only [shallow]
         constructor
-        . intro hh i
+        · intro hh i
           cases i with
           | zero => cases hh.1 with
             | inl h_head => rw [get_cons_zero, h_head]; exact zero_pleq
             | inr hys => obtain ⟨_, hys, haz⟩ := hys; rw [get_cons_zero, hys]; exact brak_pleq_nil_iff_allzero.mpr haz
           | succ j => rw [get_cons_succ]; exact ih.mp hh.2 j
-        . intro h
+        · intro h
           constructor
           · have h0 := h 0; rw [get_cons_zero] at h0; exact pleq_nil_cases h0
           · apply ih.mpr
@@ -59,7 +61,7 @@ lemma shallow_iff_pleq_nil {xs : List PreProdNum} :
 
 lemma interp_le_one_iff_pleq_nil {x : PreProdNum} : interp x ≤ 1 ↔ x ⊑ nil := by
   cases x with
-  | zero => exact ⟨fun _ => zero_pleq, fun _ => Nat.zero_le 1⟩
+  | zero => exact ⟨fun _ ↦ zero_pleq, fun _ ↦ Nat.zero_le 1⟩
   | brak xs =>
     simp only [interp]
     constructor
@@ -91,7 +93,7 @@ lemma brak_shallow_iff_squarefree {xs : List PreProdNum} :
 
 lemma pleq_shallow {xs ys : List PreProdNum}
     (hs : shallow ys) (hle : brak xs ⊑ brak ys) : shallow xs :=
-  shallow_iff_pleq_nil.mpr fun i =>
+  shallow_iff_pleq_nil.mpr fun i ↦
     pleq_transitivity (brak_pleq_brak_get hle i) (shallow_iff_pleq_nil.mp hs i)
 
 
@@ -121,17 +123,11 @@ theorem shallow_iff_squarefree {x : ProdNum} : ProdNum.shallow x ↔ Squarefree 
     have hxz : x = zero := by rw [← mk_rep_eq (q := x), hrep]; rfl
     subst hxz
     simp only [shallow, hrep, interp_zero, false_iff]
-    exact fun h => absurd (h 2 (dvd_zero _)) (by decide)
+    exact fun h ↦ absurd (h 2 (dvd_zero _)) (by decide)
   | brak xs =>
     have hx := eq_mk_brak_of_rep hrep
-    constructor
-    · intro hsh
-      simp only [shallow, hrep] at hsh
-      rw [hx, interp_mk]
-      exact PreProdNum.brak_shallow_iff_squarefree.mp hsh
-    · intro hsf
-      simp only [shallow, hrep]
-      rw [hx, interp_mk] at hsf
-      exact PreProdNum.brak_shallow_iff_squarefree.mpr hsf
+    simp only [shallow, hrep]
+    rw [hx, interp_mk]
+    exact PreProdNum.brak_shallow_iff_squarefree
 
 end ProdNum

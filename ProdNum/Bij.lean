@@ -29,7 +29,8 @@ lemma brak_equiv_elementwise {xs ys : List PreProdNum}
   induction xs generalizing ys with
   | nil =>
     simp only [equiv, normalize, List.map_nil, brak.injEq]
-    simp only [trim, List.rdropWhile_nil, List.nil_eq, List.rdropWhile_eq_nil_iff, List.mem_map, beq_iff_eq, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+    simp only [trim, List.rdropWhile_nil, List.nil_eq, List.rdropWhile_eq_nil_iff, List.mem_map,
+               beq_iff_eq, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
     intro y hy
     suffices hyz : y = zero by rw [hyz, normalize_zero]
     obtain ⟨n, hn⟩ := (List.mem_iff_get.mp hy)
@@ -43,7 +44,8 @@ lemma brak_equiv_elementwise {xs ys : List PreProdNum}
     cases ys with
     | nil =>
       simp only [equiv, normalize, List.map_nil, brak.injEq]
-      simp only [trim, List.rdropWhile_nil, List.rdropWhile_eq_nil_iff, List.mem_map, beq_iff_eq, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+      simp only [trim, List.rdropWhile_nil, List.rdropWhile_eq_nil_iff, List.mem_map,
+                 beq_iff_eq, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
       intro x hx
       suffices hxz : x = zero by rw [hxz, normalize_zero]
       obtain ⟨n, hn⟩ := (List.mem_iff_get.mp hx)
@@ -55,10 +57,10 @@ lemma brak_equiv_elementwise {xs ys : List PreProdNum}
     | cons y ys =>
       apply cons_equiv_cons_iff.mp
       constructor
-      . specialize h 0
+      · specialize h 0
         rw [get_cons_zero, get_cons_zero] at h
         exact h
-      . apply ih
+      · apply ih
         intro i
         specialize h (i+1)
         simp only [get_cons_succ] at h
@@ -94,9 +96,9 @@ theorem interp_inj {x y : PreProdNum} : interp x = interp y → x.equiv y := by
       if hi : i < xs.length then
           simp only [get, List.getD_eq_getElem?_getD, hi, getElem?_pos, Option.getD_some] at h_factors ⊢
           apply ih (xs.get ⟨i, hi⟩) _
-          . simp only [List.get_eq_getElem]
+          · simp only [List.get_eq_getElem]
             grind only [= getElem?_pos, = Option.getD_some]
-          . simp_all only [List.get_eq_getElem, List.getElem_mem]
+          · simp_all only [List.get_eq_getElem, List.getElem_mem]
 
       else
           specialize h_factors i
@@ -128,9 +130,9 @@ theorem interp_fromNat (n : ℕ) : interp (fromNat n) = n := by
     | (m+2) =>
 
       apply Nat.eq_of_factorization_eq
-      . simp only [fromNat, Nat.succ_eq_add_one, interp, ne_eq, interp_list_neq_zero, not_false_eq_true]
-      . simp only [ne_eq, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, not_false_eq_true]
-      . intro p
+      · simp only [fromNat, Nat.succ_eq_add_one, interp, ne_eq, interp_list_neq_zero, not_false_eq_true]
+      · simp only [ne_eq, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, not_false_eq_true]
+      · intro p
 
         by_cases hp : Nat.Prime p
         · obtain ⟨i, hi⟩ := prime_index hp
@@ -145,22 +147,15 @@ theorem interp_fromNat (n : ℕ) : interp (fromNat n) = n := by
             rw [List.getD_eq_getElem _ zero (by simp only [List.length_map, List.length_range,
               hi_bound])]
             simp
-            apply ih
-            apply Nat.factorization_lt
-            linarith
+            exact ih _ (Nat.factorization_lt _ (by linarith))
 
           else
             simp only [get]
             rw [List.getD_eq_default _ zero (by simp only [List.length_map, List.length_range]; linarith)]
             simp only [interp]
-            apply Eq.symm
-            apply Nat.factorization_eq_zero_of_lt
-            grind only [!prime_index_lt]
+            exact (Nat.factorization_eq_zero_of_lt (by grind only [!prime_index_lt])).symm
 
-        · rw [Nat.factorization_eq_zero_of_not_prime _ hp]
-          rw [Nat.factorization_eq_zero_of_not_prime _ hp]
-
-
+        · simp only [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 end PreProdNum
 
@@ -169,9 +164,7 @@ namespace ProdNum
 
 theorem interp_bijective : Function.Bijective interp := by
   constructor
-  · unfold Function.Injective
-    apply Quotient.ind₂
-    intro x y h
+  · apply Quotient.ind₂; intro x y h
     simp only [interp, Quotient.lift_mk] at h
     exact Quotient.sound (PreProdNum.interp_inj h)
   · intro n
@@ -186,9 +179,10 @@ lemma interp_fromNat (n : ℕ) : interp (fromNat n) = n :=
 lemma fromNat_interp (x : ProdNum) : fromNat (interp x) = x :=
   interp_bijective.injective (interp_fromNat (interp x))
 
+/-- The canonical bijection `ProdNum ≃ ℕ` induced by `interp`. -/
 noncomputable def interpEquiv : ProdNum ≃ ℕ := Equiv.ofBijective interp interp_bijective
 
 lemma interp_eq_one_iff {x : ProdNum} : interp x = 1 ↔ x = nil :=
-  ⟨fun h => interp_bijective.injective (h.trans interp_nil.symm), fun h => h ▸ interp_nil⟩
+  ⟨fun h ↦ interp_bijective.injective (h.trans interp_nil.symm), fun h ↦ h ▸ interp_nil⟩
 
 end ProdNum

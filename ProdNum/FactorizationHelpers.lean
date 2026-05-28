@@ -24,7 +24,7 @@ lemma prime_index_lt {i : ℕ} : i < Nat.nth Nat.Prime i := by
   have := Nat.add_two_le_nth_prime i; omega
 
 lemma primes_distinct {n m : ℕ} (h : n ≠ m) : Nat.nth Nat.Prime n ≠ Nat.nth Nat.Prime m :=
-  fun heq => h ((Nat.nth_strictMono Nat.infinite_setOf_prime).injective heq)
+  fun heq ↦ h ((Nat.nth_strictMono Nat.infinite_setOf_prime).injective heq)
 
 lemma factorization_add {p n m : ℕ} :
     (n.factorization + m.factorization) p = n.factorization p + m.factorization p := by

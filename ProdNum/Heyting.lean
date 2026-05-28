@@ -3,10 +3,10 @@ Copyright (c) 2024 Prod Gang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prod Gang
 -/
-import ProdNum.Poset
 import ProdNum.Lattice
-import Mathlib.Order.Sublattice
+import ProdNum.Poset
 import Mathlib.Order.Heyting.Basic
+import Mathlib.Order.Sublattice
 
 /-!
 # Productive Numbers — Heyting Algebra on Principal Downsets
@@ -18,7 +18,7 @@ a Heyting algebra structure.
 
 - `PreProdNum.himp`, `PreProdNum.himp_list`: Heyting implication relative to a bound
 - `ProdNum.Downset`: the principal downset type `{y | y ≤ x}`
-- `ProdNum.himp_Downset`: Heyting implication on `Downset x`
+- `ProdNum.himp_downset`: Heyting implication on `Downset x`
 
 ## Main results
 
@@ -65,10 +65,10 @@ lemma himp_pleq_bound (x a b : PreProdNum) : himp x a b ⊑ x := by
         | cons xh xt ih =>
           simp only [pleq, himp_list, pleq_list] at ih ⊢
           exact ⟨hx xh (List.mem_cons.mpr (.inl rfl)) _ _,
-                 ih (fun x hxt a b => hx x (List.mem_cons_of_mem xh hxt) a b) as.tail bs.tail⟩
+                 ih (fun x hxt a b ↦ hx x (List.mem_cons_of_mem xh hxt) a b) as.tail bs.tail⟩
 
 private lemma brak_not_pleq_zero {xs : List PreProdNum} : ¬ (brak xs ⊑ zero) :=
-  fun h => absurd (pleq_zero_eq_zero h) brak_ne_zero
+  fun h ↦ absurd (pleq_zero_eq_zero h) brak_ne_zero
 
 /-- Core Heyting adjunction: `a ⊑ x → (a ⊑ himp x b c ↔ a ⊓ b ⊑ c)`. -/
 lemma himp_adjunction {x a b c : PreProdNum} (ha : a ⊑ x) :
@@ -86,9 +86,9 @@ lemma himp_adjunction {x a b c : PreProdNum} (ha : a ⊑ x) :
     · exact ha
     · exact ha
     · rename_i as bs
-      exact ⟨fun h => absurd h brak_not_pleq_zero, fun h => absurd (pleq_zero_eq_zero h) (brak_prune_brak_ne_zero _ _)⟩
+      exact ⟨fun h ↦ absurd h brak_not_pleq_zero, fun h ↦ absurd (pleq_zero_eq_zero h) (brak_prune_brak_ne_zero _ _)⟩
     · rename_i as bs cs
-      refine ⟨fun _ => pleq_transitivity ?_ nil_pleq_brak, fun _ => ha⟩
+      refine ⟨fun _ ↦ pleq_transitivity ?_ nil_pleq_brak, fun _ ↦ ha⟩
       rw [allzero_prune_eq_replicate (brak_pleq_nil_iff_allzero.mp ha)]
       exact replicate_zero_pleq_brak _
   case h_cons xh xs ih_head ih_tail =>
@@ -102,8 +102,8 @@ lemma himp_adjunction {x a b c : PreProdNum} (ha : a ⊑ x) :
         cases c with
         | zero =>
           simp only [himp]
-          exact ⟨fun h => absurd h brak_not_pleq_zero,
-                 fun h => absurd (pleq_zero_eq_zero h) (brak_prune_brak_ne_zero _ _)⟩
+          exact ⟨fun h ↦ absurd h brak_not_pleq_zero,
+                 fun h ↦ absurd (pleq_zero_eq_zero h) (brak_prune_brak_ne_zero _ _)⟩
         | brak cs =>
           simp only [himp, himp_list]
           cases as with
@@ -116,7 +116,7 @@ lemma himp_adjunction {x a b c : PreProdNum} (ha : a ⊑ x) :
             | nil =>
               simp only [get_nil, prune_zero, zero_pleq, iff_true] at iff_head
               simp only [List.tail_nil, brak_prune_nil_eq_nil, nil_pleq_brak, iff_true] at iff_tail
-              exact ⟨fun _ => nil_pleq_brak, fun _ => cons_pleq_cons_iff.mpr ⟨iff_head, iff_tail⟩⟩
+              exact ⟨fun _ ↦ nil_pleq_brak, fun _ ↦ cons_pleq_cons_iff.mpr ⟨iff_head, iff_tail⟩⟩
             | cons bh bt =>
               cases cs with
               | nil =>
@@ -124,19 +124,17 @@ lemma himp_adjunction {x a b c : PreProdNum} (ha : a ⊑ x) :
                 constructor
                 · intro h
                   obtain ⟨hh, ht⟩ := cons_pleq_cons_iff.mp h
-                  rw [brak_pleq_nil_iff_allzero, allzero, List.length_cons,
-                      List.replicate_succ, List.cons.injEq]
+                  rw [brak_pleq_nil_iff_allzero, allzero_cons_iff]
                   exact ⟨pleq_zero_eq_zero (iff_head.mp hh), brak_pleq_nil_iff_allzero.mp (iff_tail.mp ht)⟩
                 · intro h
-                  rw [brak_pleq_nil_iff_allzero, allzero, List.length_cons,
-                      List.replicate_succ, List.cons.injEq] at h
+                  rw [brak_pleq_nil_iff_allzero, allzero_cons_iff] at h
                   obtain ⟨hh, ht⟩ := h
                   exact cons_pleq_cons_iff.mpr ⟨iff_head.mpr (hh ▸ zero_pleq),
                                                  iff_tail.mpr (brak_pleq_nil_iff_allzero.mpr ht)⟩
               | cons ch ct =>
                 simp only [get_cons_zero, List.tail_cons, cons_prune_cons, cons_pleq_cons_iff]
-                exact ⟨fun ⟨hh, ht⟩ => ⟨iff_head.mp hh, iff_tail.mp ht⟩,
-                       fun ⟨hh, ht⟩ => ⟨iff_head.mpr hh, iff_tail.mpr ht⟩⟩
+                exact ⟨fun ⟨hh, ht⟩ ↦ ⟨iff_head.mp hh, iff_tail.mp ht⟩,
+                       fun ⟨hh, ht⟩ ↦ ⟨iff_head.mpr hh, iff_tail.mpr ht⟩⟩
 
 end PreProdNum
 
@@ -144,11 +142,12 @@ namespace ProdNum
 
 open PreProdNum
 
+/-- The principal downset `{y : ProdNum | y ≤ x}` as a sublattice. -/
 @[reducible]
 def downsetSublattice (x : ProdNum) : Sublattice ProdNum where
   carrier    := {y | y ≤ x}
-  supClosed' := fun _ ha _ hb => Set.mem_setOf.mpr (sup_le ha hb)
-  infClosed' := fun _ ha _ _ => Set.mem_setOf.mpr (inf_le_left.trans ha)
+  supClosed' := fun _ ha _ hb ↦ Set.mem_setOf.mpr (sup_le ha hb)
+  infClosed' := fun _ ha _ _ ↦ Set.mem_setOf.mpr (inf_le_left.trans ha)
 
 
 lemma pleq_iff_downset {x y : ProdNum} : x ≤ y ↔ x ∈ y.downsetSublattice := by
@@ -158,18 +157,21 @@ lemma pleq_iff_downset {x y : ProdNum} : x ≤ y ↔ x ∈ y.downsetSublattice :
 /-- The principal downset `{y : ProdNum | y ≤ x}` as a type. -/
 abbrev Downset (x : ProdNum) : Type := ↥(downsetSublattice x)
 
+/-- `Downset x` inherits the lattice structure from `ProdNum`. -/
 instance (x : ProdNum) : Lattice (Downset x) := inferInstance
 
+/-- `Downset x` is a distributive lattice. -/
 instance (x : ProdNum) : DistribLattice (Downset x) :=
-  DistribLattice.ofInfSupLe fun a b c => by
+  DistribLattice.ofInfSupLe fun a b c ↦ by
     apply le_of_eq; apply Subtype.ext
-    exact ProdNum.distrib a.val b.val c.val
+    exact ProdNum.inf_sup_left a.val b.val c.val
 
+/-- `Downset x` has `x` as top and `zero` as bottom. -/
 instance (x : ProdNum) : BoundedOrder (Downset x) where
   top    := ⟨x, pleq_iff_downset.mp (le_refl x)⟩
-  le_top := fun a => a.2
+  le_top := fun a ↦ a.2
   bot    := ⟨ProdNum.zero, pleq_iff_downset.mp (zero_le x)⟩
-  bot_le := fun a => zero_le a.val
+  bot_le := fun a ↦ zero_le a.val
 
 
 
@@ -181,18 +183,20 @@ lemma le_mk_iff {v : ProdNum} {y : PreProdNum} : v ≤ mk y ↔ (rep v) ⊑ y :=
 /-- `a ⊓ b ≤ c ↔ pleq (rep a ⊓ rep b) (rep c)`:
     lifts PreProdNum-level `⊓` to the ProdNum order. -/
 lemma inf_le_iff_pleq {a b c : ProdNum} : prune a b ≤ c ↔ (rep a ⊓ rep b) ⊑ (rep c) := by
-  conv_lhs => rw [← mk_rep_eq (q := a), ← mk_rep_eq (q := b), prune_mk_mk, ← mk_rep_eq (q := c)]
-  exact pleq_iff_le.symm.trans mk_pleq_mk_iff
+  rw [prune_rep, ← pleq_iff_le]
+  conv_lhs => rw [← mk_rep_eq (q := c)]
+  exact mk_pleq_mk_iff
 
 /-- Restricts `himp` to the subtype `Downset x`-/
-def himp_Downset (x : ProdNum) (a b : Downset x) : Downset x :=
+def himp_downset (x : ProdNum) (a b : Downset x) : Downset x :=
   ⟨mk (PreProdNum.himp (rep x) (rep a.1) (rep b.1)),
    pleq_iff_downset.mp (pleq_iff_le.mp (by
      have h := mk_pleq_mk_iff.mpr (PreProdNum.himp_pleq_bound (rep x) (rep a.1) (rep b.1))
      rwa [mk_rep_eq] at h))⟩
 
+/-- `Downset x` is a Heyting algebra, with Heyting implication given by `himp_downset`. -/
 instance (x : ProdNum) : HeytingAlgebra (Downset x) :=
-  HeytingAlgebra.ofHImp (himp_Downset x) fun a _ _ =>
+  HeytingAlgebra.ofHImp (himp_downset x) fun a _ _ ↦
     le_mk_iff.trans ((PreProdNum.himp_adjunction (pleq_iff_le.mpr a.2)).trans inf_le_iff_pleq.symm)
 
 end ProdNum

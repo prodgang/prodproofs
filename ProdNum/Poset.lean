@@ -3,9 +3,9 @@ Copyright (c) 2024 Prod Gang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prod Gang
 -/
-import ProdNum.QuotDefs
-import ProdNum.PruneBasic
 import ProdNum.Bij
+import ProdNum.PruneBasic
+import ProdNum.QuotDefs
 import Mathlib.Data.Prod.Basic
 import Mathlib.Order.Defs.PartialOrder
 import Mathlib.Order.RelIso.Basic
@@ -36,11 +36,15 @@ with zeros truncating as for prune.
 namespace PreProdNum
 
 mutual
+  /-- Componentwise partial order on `PreProdNum`: `brak xs ⊑ brak ys` iff
+      `xs[i] ⊑ ys[i]` for all `i` (with the shorter list padded by zeros). -/
   def pleq : PreProdNum → PreProdNum → Prop
     | brak xs, brak ys => pleq_list xs ys
     | zero, _ => True
     | _, zero => False
 
+  /-- Auxiliary for `pleq`: componentwise comparison of underlying lists,
+      treating a missing tail as all-zeros. -/
   def pleq_list : List PreProdNum → List PreProdNum → Prop
     | [], _ => True
     | x :: xs, [] => allzero (x :: xs)
@@ -59,6 +63,9 @@ lemma pleq_zero_eq_zero {x : PreProdNum} (hleq : x ⊑ zero) : x = zero := by
   | zero => rfl
   | brak xs  => simp_all only [pleq]
 
+lemma pleq_zero_iff {x : PreProdNum} : x ⊑ zero ↔ x = zero :=
+  ⟨pleq_zero_eq_zero, fun h ↦ h ▸ zero_pleq⟩
+
 @[simp]
 lemma nil_pleq_list_brak {xs : List PreProdNum} : pleq_list [] xs := by
   simp only [pleq_list]
@@ -71,13 +78,8 @@ lemma nil_pleq_brak {xs : List PreProdNum} : nil ⊑ brak xs := by
 
 lemma cons_pleq_cons_iff {x y : PreProdNum} {xs ys : List PreProdNum} : brak (x::xs) ⊑ brak (y::ys) ↔  x ⊑ y ∧ brak xs ⊑ brak ys := by
   constructor
-  . simp_all only [pleq, pleq_list, and_self, implies_true]
-  . intro hs
-    simp only [pleq, pleq_list]
-    constructor
-    . exact hs.1
-    . simp only [pleq] at hs
-      exact hs.2
+  · simp_all only [pleq, pleq_list, and_self, implies_true]
+  · intro ⟨h1, h2⟩; simp only [pleq] at h2; simp only [pleq, pleq_list]; exact ⟨h1, h2⟩
 
 
 lemma pleq_head_tail_imp_pleq_cons {x y : PreProdNum} {xs ys : List PreProdNum } (h_head : x ⊑ y) (h_tail: brak xs ⊑ brak ys ) : brak (x::xs) ⊑ brak (y::ys) := by
@@ -101,13 +103,13 @@ lemma replicate_zero_pleq_brak {n: ℕ } (xs : List PreProdNum): brak (List.repl
 
 lemma brak_pleq_nil_iff_allzero {xs : List PreProdNum} : brak xs ⊑ nil ↔ allzero xs := by
   constructor
-  . intro hleq
+  · intro hleq
     cases xs with
     | nil => rfl
     | cons x xs =>
       simp only [pleq, pleq_list] at hleq
       exact hleq
-  . intro h
+  · intro h
     rw [allzero] at h
     rw [h]
     simp only [replicate_zero_pleq_brak]
@@ -122,7 +124,7 @@ lemma pleq_nil_cases {x : PreProdNum} (h : x ⊑ nil) :
 lemma nil_pleq_iff_ne_zero {y : PreProdNum} : nil ⊑ y ↔ y ≠ zero := by
   cases y with
   | zero => simp only [pleq, ne_eq, not_true_eq_false]
-  | brak ys => exact ⟨fun _ => brak_ne_zero, fun _ => nil_pleq_brak⟩
+  | brak ys => exact ⟨fun _ ↦ brak_ne_zero, fun _ ↦ nil_pleq_brak⟩
 
 lemma pleq_nil_equiv_nil {x : PreProdNum} (h : x ⊑ nil) (hne : x ≠ zero) : x.equiv nil := by
   rcases pleq_nil_cases h with rfl | ⟨ys, rfl, haz⟩
@@ -140,8 +142,8 @@ lemma replicate_nil_pleq_iff (xs : List PreProdNum) (j : ℕ) :
       exact absurd (allzero_iff.mp (brak_pleq_nil_iff_allzero.mp h) nil (by simp only [List.mem_cons, List.not_mem_nil, or_false])) brak_ne_zero
     | cons xh xt =>
       rw [cons_pleq_cons_iff]; simp only [get_cons_zero]
-      exact ⟨fun ⟨h, _⟩ => nil_pleq_iff_ne_zero.mp h,
-             fun h => ⟨nil_pleq_iff_ne_zero.mpr h, nil_pleq_brak⟩⟩
+      exact ⟨fun ⟨h, _⟩ ↦ nil_pleq_iff_ne_zero.mp h,
+             fun h ↦ ⟨nil_pleq_iff_ne_zero.mpr h, nil_pleq_brak⟩⟩
   | succ n ih =>
     cases xs with
     | nil =>
@@ -150,7 +152,7 @@ lemma replicate_nil_pleq_iff (xs : List PreProdNum) (j : ℕ) :
       exact absurd (allzero_iff.mp (brak_pleq_nil_iff_allzero.mp h) nil (by simp only [h_nil])) brak_ne_zero
     | cons xh xt =>
       rw [List.replicate_succ, List.cons_append, cons_pleq_cons_iff]; simp only [get_cons_succ]
-      exact ⟨fun ⟨_, ht⟩ => (ih xt).mp ht, fun h => ⟨zero_pleq, (ih xt).mpr h⟩⟩
+      exact ⟨fun ⟨_, ht⟩ ↦ (ih xt).mp ht, fun h ↦ ⟨zero_pleq, (ih xt).mpr h⟩⟩
 
 lemma allzero_of_brak_pleq_allzero {xs ys : List PreProdNum}
     (hay : allzero ys) (hle : brak xs ⊑ brak ys) : allzero xs := by
@@ -187,6 +189,7 @@ lemma brak_pleq_brak_get {xs ys : List PreProdNum} (h : brak xs ⊑ brak ys) (i 
 
 
 
+/-- Reflexivity of `⊑`. -/
 theorem pleq_refl {x : PreProdNum }: x ⊑ x := by
   revert x
   apply PreProdNum.induction
@@ -200,7 +203,9 @@ theorem pleq_refl {x : PreProdNum }: x ⊑ x := by
           forall_eq_or_imp, pleq_list, and_self]
 
 
--- have to make answers equiv not equal because of [0,0] ⊑ [] but they arent literally equal
+/-- Antisymmetry of `⊑`, up to `equiv`: `x ⊑ y → y ⊑ x → x.equiv y`.
+    The conclusion is `equiv` rather than `=` because, for example, `brak [zero, zero] ⊑ nil`
+    but they are not literally equal. -/
 theorem pleq_antisymm {x y : PreProdNum} (h1 : x ⊑ y) (h2 : y ⊑ x) : x.equiv y := by
   revert h1 h2 x y
   apply PreProdNum.induction_list₂
@@ -218,18 +223,16 @@ theorem pleq_antisymm {x y : PreProdNum} (h1 : x ⊑ y) (h2 : y ⊑ x) : x.equiv
     intro x y xs ys hx hxs hleq hleq2
     obtain ⟨hxy,h_xs_ys⟩ := cons_pleq_cons_iff.mp hleq
     obtain ⟨hyx,h_ys_xs⟩ := cons_pleq_cons_iff.mp hleq2
-    apply cons_equiv_cons_iff.mp
-    constructor
-    . exact hx hxy hyx
-    . exact hxs h_xs_ys h_ys_xs
+    exact cons_equiv_cons_iff.mp ⟨hx hxy hyx, hxs h_xs_ys h_ys_xs⟩
 
 
+/-- Transitivity of `⊑`. -/
 theorem pleq_transitivity {x y z : PreProdNum} (hxy : x ⊑ y) (hyz : y ⊑ z) : x ⊑ z := by
   revert hxy hyz x y z
   apply PreProdNum.induction_list₃
   case h_zero_left => intro y z h1 h2; exact zero_pleq
   case h_zero_mid => intro x z h1 h2; rw [pleq_zero_eq_zero h1]; exact zero_pleq
-  case h_zero_right => intro x y h1 h2; rw [pleq_zero_eq_zero h2] at h1; rw [pleq_zero_eq_zero h1]; exact zero_pleq
+  case h_zero_right => intro x y h1 h2; rwa [pleq_zero_eq_zero h2] at h1
   case h_nil_left => simp only [nil_pleq_brak, implies_true]
   case h_nil_mid =>
     intro xs zs hl1 hl2
@@ -244,17 +247,16 @@ theorem pleq_transitivity {x y z : PreProdNum} (hxy : x ⊑ y) (hyz : y ⊑ z) :
       obtain ⟨hxy, hxsys⟩ := cons_pleq_cons_iff.mp hl1
       obtain ⟨hyz, hyszs⟩ := cons_pleq_cons_iff.mp hl2
 
-      apply pleq_head_tail_imp_pleq_cons
-      . exact hx hxy hyz
-      . exact hxs hxsys hyszs
+      exact pleq_head_tail_imp_pleq_cons (hx hxy hyz) (hxs hxsys hyszs)
 
 
+/-- `x ⊑ y ↔ (x ⊓ y).equiv x`: the order is characterized by the meet. -/
 theorem pleq_prune_iff { x y : PreProdNum } : x ⊑ y ↔ (x ⊓ y).equiv x := by
   constructor
   · revert x y
     apply PreProdNum.induction_list₂
     case h_zero_left => intro _ _ ; rw [zero_prune]; rfl
-    case h_zero_right => intro x hx; simp only [prune_zero]; simp only [(pleq_zero_eq_zero hx)]; rfl
+    case h_zero_right => intro x hx; simp only [prune_zero, pleq_zero_eq_zero hx, equiv_refl]
     case h_nil_left => intro _ _; rw [nil_prune_brak_eq_nil]; rfl
     case h_nil_right =>
       intro xs hleq
@@ -266,12 +268,9 @@ theorem pleq_prune_iff { x y : PreProdNum } : x ⊑ y ↔ (x ⊓ y).equiv x := b
     case h_cons_cons =>
       intro xh yh xt yt h ht hcons
       simp only [cons_prune_cons]
-      apply cons_equiv_cons_iff.mp; constructor
-      . apply h
-        exact (cons_pleq_cons_iff.mp hcons).1
-      . simp only [prune] at ht
-        apply ht
-        exact (cons_pleq_cons_iff.mp hcons).2
+      simp only [prune] at ht
+      exact cons_equiv_cons_iff.mp ⟨h (cons_pleq_cons_iff.mp hcons).1,
+                                     ht (cons_pleq_cons_iff.mp hcons).2⟩
   · revert x y
     apply PreProdNum.induction_list₂
     case h_zero_left => intro _ _ ; exact zero_pleq
@@ -289,9 +288,8 @@ theorem pleq_prune_iff { x y : PreProdNum } : x ⊑ y ↔ (x ⊓ y).equiv x := b
       intro xh yh xt yt hh ht hcons
       simp only [cons_prune_cons] at hcons
       obtain ⟨hl, hr⟩ := cons_equiv_cons_iff.mpr hcons
-      apply cons_pleq_cons_iff.mpr
       simp only [prune] at ht
-      exact ⟨hh hl, ht hr⟩
+      exact cons_pleq_cons_iff.mpr ⟨hh hl, ht hr⟩
 
 
 lemma pleq_normalize_right (x y : PreProdNum) :
@@ -309,16 +307,16 @@ lemma pleq_normalize_left (x y : PreProdNum) :
   simp only [equiv, normalize_idem] at h ⊢; rw [h]
 
 
+/-- If `x ⊑ y` and `x ≠ zero`, then `interp x ∣ interp y`. -/
 theorem pleq_dvd {x y : PreProdNum } (hnz: x ≠ zero) (hlq: x ⊑ y ): interp x ∣ interp y := by
   revert x y
   apply induction_list₂
   case h_zero_left => intros; contradiction;
-  case h_zero_right => intro x hx hx2; exfalso; exact hx (pleq_zero_eq_zero hx2)
+  case h_zero_right => intro x hx hx2; exact absurd (pleq_zero_eq_zero hx2) hx
   case h_nil_left => intros; simp only [interp, interp_nil, isUnit_iff_eq_one, IsUnit.dvd]
   case h_nil_right => intro xs hnz hl; have haz :=  brak_pleq_nil_iff_allzero.mp hl; simp only [interp, interp_list_allzero_eq_one_iff.mp haz, interp_nil, dvd_refl]
   case h_cons_cons =>
     intro x y xs ys h1 h2 h3 h4
-    -- turn x | y to x.factorization < y.factorization
     apply (Nat.factorization_prime_le_iff_dvd (interp_list_neq_zero _) (interp_list_neq_zero _)).mp
     intro p hp
     obtain ⟨hxy, hbrak⟩ := cons_pleq_cons_iff.mp h4
@@ -330,8 +328,8 @@ theorem pleq_dvd {x y : PreProdNum } (hnz: x ≠ zero) (hlq: x ⊑ y ): interp x
       simp only [get_cons_zero]
       by_cases hxz : x = zero
       · simp only [hxz, interp_zero, zero_le]
-      · have hyz : y ≠ zero := fun h => hxz (pleq_zero_eq_zero (h ▸ hxy))
-        have hynz : interp y ≠ 0 := fun h => hyz (interp_eq_zero_eq_zero h)
+      · have hyz : y ≠ zero := fun h ↦ hxz (pleq_zero_eq_zero (h ▸ hxy))
+        have hynz : interp y ≠ 0 := fun h ↦ hyz (interp_eq_zero_eq_zero h)
         exact Nat.le_of_dvd (by omega) (h1 hxz hxy)
     | succ j =>
       simp only [get_cons_succ]
@@ -364,6 +362,7 @@ end PreProdNum
 namespace ProdNum
 
 
+/-- Partial order on `ProdNum`: compare normalized representatives componentwise. -/
 def pleq (x y : ProdNum) : Prop :=
   PreProdNum.pleq (rep x) (rep y)
 
@@ -392,7 +391,7 @@ lemma lift_pleq₁ {f g : PreProdNum → PreProdNum} {F G : ProdNum → ProdNum}
     (hG : ∀ a, G (mk a) = mk (g a) := by intro _; rfl)
     (h : ∀ a, PreProdNum.pleq (f a) (g a)) :
     ∀ x, F x ⊑ G x :=
-  Quotient.ind (fun a => hF a ▸ hG a ▸ mk_pleq_mk_iff.mpr (h a))
+  Quotient.ind (fun a ↦ hF a ▸ hG a ▸ mk_pleq_mk_iff.mpr (h a))
 
 /-- Lift a binary ProdNum order statement from a PreProdNum `pleq` statement.
     Analogue of `lift_eq₂` for `⊑` instead of `=`.
@@ -402,32 +401,27 @@ lemma lift_pleq₂ {f g : PreProdNum → PreProdNum → PreProdNum} {F G : ProdN
     (hG : ∀ a b, G (mk a) (mk b) = mk (g a b) := by intro _ _; rfl)
     (h : ∀ a b, PreProdNum.pleq (f a b) (g a b)) :
     ∀ x y, F x y ⊑ G x y :=
-  fun x y => Quotient.ind₂ (fun a b => hF a b ▸ hG a b ▸ mk_pleq_mk_iff.mpr (h a b)) x y
+  fun x y ↦ Quotient.ind₂ (fun a b ↦ hF a b ▸ hG a b ▸ mk_pleq_mk_iff.mpr (h a b)) x y
 
 
 theorem pleq_dvd {x y : ProdNum} (hnz : x ≠ zero) (h : x ⊑ y) : interp x ∣ interp y := by
-  induction x using Quotient.ind; induction y using Quotient.ind
-  rename_i a b
+  induction x using Quotient.ind; induction y using Quotient.ind; next a b =>
   exact PreProdNum.pleq_dvd
-    (fun haz => hnz (mk_zero_eq_zero ▸ congrArg mk haz))
+    (fun haz ↦ hnz (mk_zero_eq_zero ▸ congrArg mk haz))
     (mk_pleq_mk_iff.mp h)
 
 /-- `interp` as a relation homomorphism from `(ProdNum \ {0}, ⊑)` to `(ℕ, ∣)`. -/
 noncomputable def interpRelHom :
-    RelHom (fun (a b : {x : ProdNum // x ≠ zero}) => a.1 ⊑ b.1) (· ∣ · : ℕ → ℕ → Prop) where
+    RelHom (fun (a b : {x : ProdNum // x ≠ zero}) ↦ a.1 ⊑ b.1) (· ∣ · : ℕ → ℕ → Prop) where
   toFun x := interp x.1
   map_rel' {a _} h := pleq_dvd a.2 h
 
 lemma pleq_prune_iff {x y : ProdNum} : x ⊑ y ↔ x ⊓ y = x := by
-  have hxy : x ⊓ y = mk (x.rep ⊓ y.rep) := by
-    conv_lhs => rw [← mk_rep_eq (q := x), ← mk_rep_eq (q := y)]
-    exact prune_mk_mk x.rep y.rep
+  rw [prune_rep]
   constructor
+  · intro h; exact (Quotient.sound (PreProdNum.pleq_prune_iff.mp h)).trans mk_rep_eq
   · intro h
-    rw [hxy]; exact (Quotient.sound (PreProdNum.pleq_prune_iff.mp h)).trans mk_rep_eq
-  · intro h
-    apply PreProdNum.pleq_prune_iff.mpr
-    rw [hxy] at h; exact Quotient.exact (h.trans mk_rep_eq.symm)
+    exact PreProdNum.pleq_prune_iff.mpr (Quotient.exact (h.trans mk_rep_eq.symm))
 
 
 end ProdNum

@@ -3,10 +3,10 @@ Copyright (c) 2024 Prod Gang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Prod Gang
 -/
-import ProdNum.Shallow
 import ProdNum.Heyting
-import Mathlib.Order.BooleanAlgebra.Defs
+import ProdNum.Shallow
 import Mathlib.Data.Finset.BooleanAlgebra
+import Mathlib.Order.BooleanAlgebra.Defs
 
 /-!
 # Productive Numbers — Boolean Algebra on Non-Zero Downsets
@@ -28,7 +28,8 @@ if and only if `x` is shallow.
 
 namespace PreProdNum
 
-/--complement of brak ys relative to brak xs-/
+/-- Complement of `brak ys` relative to bound `brak xs`: at each index,
+    keep `xs[i]` if `ys[i] = zero`, else replace with `zero`. -/
 private def compl_list : List PreProdNum → List PreProdNum → List PreProdNum
   | [],       _        => []
   | x :: xs,  []       => x :: compl_list xs []
@@ -91,7 +92,7 @@ lemma graft_compl_list_equiv_xs {xs ys : List PreProdNum} (hs : shallow xs)
         have hxh_nil : xh ⊑ nil := by
           have := shallow_iff_pleq_nil.mp hs 0; rwa [get_cons_zero] at this
         exact equiv_trans (pleq_nil_equiv_nil (pleq_transitivity hh hxh_nil) h)
-                          (pleq_nil_equiv_nil hxh_nil (fun heq => h (pleq_zero_eq_zero (heq ▸ hh)))).symm
+                          (pleq_nil_equiv_nil hxh_nil (fun heq ↦ h (pleq_zero_eq_zero (heq ▸ hh)))).symm
 
 end PreProdNum
 
@@ -103,10 +104,13 @@ open PreProdNum
 /-! ### NonZeroDownset and its lattice structure -/
 
 
+/-- The non-zero principal downset of `x`: elements `y` with `nil ≤ y ≤ x`.
+    Carries a Boolean algebra structure when `x` is shallow. -/
 def NonZeroDownset (x : ProdNum) := {y : ProdNum // nil ≤ y ∧ y ≤ x}
 
 -- `@[reducible]` keeps `le a b := a.val ≤ b.val` transparent so the BA instance
 -- below unfolds `≤` correctly without a diamond against a second LE instance.
+/-- Lattice structure on `NonZeroDownset x`, inherited from `ProdNum`. -/
 @[reducible] instance (x : ProdNum) : Lattice (NonZeroDownset x) where
   le a b               := a.val ≤ b.val
   le_refl a            := le_refl a.val
@@ -128,10 +132,10 @@ def NonZeroDownset (x : ProdNum) := {y : ProdNum // nil ≤ y ∧ y ≤ x}
     (a ⊔ b).val = ProdNum.graft a.val b.val := rfl
 
 @[reducible] private def nzd_distribLattice (x : ProdNum) : DistribLattice (NonZeroDownset x) :=
-  DistribLattice.ofInfSupLe fun a b c => by
+  DistribLattice.ofInfSupLe fun a b c ↦ by
     apply le_of_eq; apply Subtype.ext
     simp only [nzd_coe_inf, nzd_coe_sup]
-    exact ProdNum.distrib a.val b.val c.val
+    exact ProdNum.inf_sup_left a.val b.val c.val
 
 
 /-! ### Auxiliary facts -/
@@ -165,10 +169,12 @@ private lemma pleq_of_rep_le {xs ys : List PreProdNum} {a x : ProdNum}
 
 private instance nzd_boundedOrder (x : ProdNum) (hx : shallow x) : BoundedOrder (NonZeroDownset x) where
   top    := ⟨x, ⟨shallow_nil_le hx, le_refl x⟩⟩
-  le_top := fun a => a.2.2
+  le_top := fun a ↦ a.2.2
   bot    := ⟨nil, ⟨le_refl nil, shallow_nil_le hx⟩⟩
-  bot_le := fun a => a.2.1
+  bot_le := fun a ↦ a.2.1
 
+/-- The Boolean complement of `a` in `NonZeroDownset x`: computed via `compl_list`
+    on the normalized representatives. -/
 def compl_fn (x : ProdNum) (a : NonZeroDownset x) : ProdNum :=
   mk (brak (compl_list
     (match x.rep with | PreProdNum.brak xs => xs | PreProdNum.zero => [])
@@ -187,20 +193,22 @@ lemma compl_fn_prune {x : ProdNum} (hnil : nil ≤ x) (a : NonZeroDownset x) :
   exact Quotient.sound (brak_equiv_nil_iff_allzero.mpr (prune_compl_list_allzero xs ys))
 
 private instance nzd_compl (x : ProdNum) (hx : shallow x) : Compl (NonZeroDownset x) :=
-  ⟨fun a => ⟨compl_fn x a, by
+  ⟨fun a ↦ ⟨compl_fn x a, by
     obtain ⟨xs, hxrep, _⟩ := shallow_exists_brak_rep hx
     obtain ⟨ys, harep⟩    := nzd_exists_brak_rep a
     rw [compl_fn_eq xs hxrep a ys harep, eq_mk_brak_of_rep hxrep]
     exact ⟨le_of_mk_pleq nil_pleq_brak, le_of_mk_pleq (brak_compl_list_pleq xs ys)⟩⟩⟩
 
 
+/-- The `j`-th basis element: `nil` at position `j`, zeros elsewhere.
+    Corresponds to the `j`-th prime in the factorization lattice. -/
 def singleton_j (j : ℕ) : ProdNum :=
   mk (brak (List.replicate j PreProdNum.zero ++ [PreProdNum.nil]))
 
 lemma singleton_j_mem_NZD_iff {x : ProdNum} {xs : List PreProdNum} (hxrep : x.rep = brak xs) (j : ℕ) :
     singleton_j j ∈ {y : ProdNum | nil ≤ y ∧ y ≤ x} ↔ get xs j ≠ PreProdNum.zero := by
   have hxeq  := eq_mk_brak_of_rep hxrep
-  refine ⟨fun ⟨_, hhi⟩ => ?_, fun hne => ⟨le_of_mk_pleq nil_pleq_brak, ?_⟩⟩
+  refine ⟨fun ⟨_, hhi⟩ ↦ ?_, fun hne ↦ ⟨le_of_mk_pleq nil_pleq_brak, ?_⟩⟩
   · rw [singleton_j, hxeq, ← pleq_iff_le, mk_pleq_mk_iff] at hhi
     exact (replicate_nil_pleq_iff xs j).mp hhi
   · rw [← pleq_iff_le, singleton_j, hxeq, mk_pleq_mk_iff]
@@ -258,20 +266,21 @@ theorem lem_iff_shallow {x : ProdNum} (hnil : nil ≤ x) :
 /-! ### Main theorem and Boolean algebra instance -/
 
 
+/-- When `x` is shallow, `NonZeroDownset x` is a Boolean algebra. -/
 instance (x : ProdNum) (hx : shallow x) : BooleanAlgebra (NonZeroDownset x) := by
   letI := nzd_distribLattice x
   letI := nzd_boundedOrder x hx
   letI := nzd_compl x hx
   have hnil : nil ≤ x := shallow_nil_le hx
   exact {
-    inf_compl_le_bot := fun a => le_of_eq <| Subtype.ext <| by
-      simp only [nzd_coe_inf]; exact compl_fn_prune hnil a
-    top_le_sup_compl := fun a => le_of_eq <| Eq.symm <| Subtype.ext <| by
-      simp only [nzd_coe_sup]; exact (lem_iff_shallow hnil).mpr hx a
-    le_top   := fun a => a.2.2
-    bot_le   := fun a => a.2.1
-    sdiff_eq := fun _ _ => rfl
-    himp_eq  := fun _ _ => rfl }
+    inf_compl_le_bot := fun a ↦ le_of_eq <| Subtype.ext <| by
+      rw [nzd_coe_inf]; exact compl_fn_prune hnil a
+    top_le_sup_compl := fun a ↦ le_of_eq <| Eq.symm <| Subtype.ext <| by
+      rw [nzd_coe_sup]; exact (lem_iff_shallow hnil).mpr hx a
+    le_top   := fun a ↦ a.2.2
+    bot_le   := fun a ↦ a.2.1
+    sdiff_eq := fun _ _ ↦ rfl
+    himp_eq  := fun _ _ ↦ rfl }
 
 
 end ProdNum
