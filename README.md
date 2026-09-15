@@ -1,6 +1,6 @@
 # Productive Numbers in Lean
 
-This repo formalizes the main results of productive numbers. An informal exposition can be found [here](https://prodgang.github.io/prod)
+This repo formalizes the main results of productive numbers. The idea of productive numbers is to represent the hereditary factorization of a natural number as a recursive list of lists or zero. This gives rise to a novel distributive lattice that subtly differs from the previously known divisibility lattice. An informal exposition can be found [here](https://prodgang.github.io/prod)
 
 
 ## Overview
@@ -121,7 +121,7 @@ lemma factorization_interp_list {xs : List PreProdNum} (k i : ℕ) :
     (interp_list xs k).factorization (Nat.nth Nat.Prime (k + i)) = interp (get xs i)
 ```
 
-### `Bij.Lean`
+### `Bij.lean`
 
 This file provides the proof of the "fundamental" theorem of productive numbers: that they are in bijection with the natural numbers. 
 
@@ -161,7 +161,7 @@ def graft (x y : ProdNum) : ProdNum :=
 
 ```
 
-Note that this is not explictly assembled into a commutative monoid at this stage, since the goal is to create a `Lattice` instance instead. 
+Note that this is not explicitly assembled into a commutative monoid at this stage, since the goal is to create a `Lattice` instance instead. 
 
 ### `PruneBasic.lean`
 
@@ -325,6 +325,53 @@ Although originally stated as `shallow \iff boolean`, this can't work in Lean be
 ```lean
 theorem lem_iff_shallow {x : ProdNum} (hnil : nil ≤ x) :
     (∀ a : NonZeroDownset x, ProdNum.graft a.val (compl_fn x a) = x) ↔ shallow x
-    
+
 instance (x : ProdNum) (hx : shallow x) : BooleanAlgebra (NonZeroDownset x)
 ```
+
+## Future Directions
+
+We firmly believe that the results in this repo are just the beginning for productive numbers. However, none of us know enough math to know where to look next. So we leave it up to you. A couple of suggestions follow. 
+
+### Model Theory
+
+Would be nice to formalize this in model theoretic terms to get a sense of how it fits in with various weakened fragments of PA. Could also hopefully prove that the suitably defined langauge of productive numbers is incapable of defining addition (and therefore multiplication, etc). Claude recommends using automorphisms. 
+
+### Generalizations
+
+#### Negatives 
+
+An obvious missing piece is negative numbers which, through expontentiation, would immediately give rise to rational and even some complex numbers. Two problems: 
+1. the negative sign comes from the *additive* inverse but, as above, addition cannot be defined productively
+2. the existing graft/prune operations cannot be invertible because they are idempotent. 
+
+#### Generalized Factorization 
+
+Another possible path to generalization might be to look at prods over other (semi-)rings. However, there's a very interesting obstruction to this which is that factorization in $R$ typically corresponds to writing some $x = p_1^{n_1} \times ...$ where the $p_i$ are irredicibles in $R$, but the $n_i$ are *natural numbers*. But the recursiveness of prods (which is basically the whole point) depends on the fact that, in the natural numbers, the primes and the exponents are of the same type. So any generalization of prods is going to need to be in some super-abstract setting where the objects' exponents "factor over themselves".
+
+### Mobius
+
+The Mobius function $\mu$ plays an important role in number theory. There is also a generalized version $\mu_P$ for any (locally finite) poset [link](https://webpages.charlotte.edu/~ghetyei/courses/old/S07.3166/mobius.pdf). While these functions do not coincide in general (consider again $4$ and $8$), it seems like they should relative to the bottom element.
+
+Conjecture (suggested by claude): `\mu_{ProdNum}([], x) = mu(interp(x))` 
+
+Shouldn't be too hard to prove given `shallow_iff_squarefree`. But might open up more connections to number theory?
+
+### Bijection "universality"
+
+Intuitively, the bijection induced by `interp` is a lot more natural than your average bijection between two countably infinite sets. It would be nice to formalize this as something like any other (sufficiently nice) bijection between `ProdNum` and `Nat` is just a permutation of the prime indices. But what does sufficiently nice mean? 
+
+## AI Usage
+
+Most of this repository is human-written, with occasional AI debugging assistance. 
+
+Notable exceptions:
+-  Gemini suggesting `factorization_interp_list` which was key to finishing off `Bij`.lean
+-  Claude Code creating and filling in the proofs of `FactorizationHelpers.lean` by pulling together the missing pieces of `Interp.lean`.
+-  Claude Code writing around 50% of `Heyting.lean`, including helping with planning the structure. 
+-  Claude Code proving `shallow_iff_squarefree` in "one clean pass".
+- Claude Code writing and planning around 75% of `Bool.lean`. Required many iterations and involved a lot of wasted tokens, but credit where its due.
+
+Human verdict: the usefulness of AI tools has improved unbelievably in the $~1$ year we've been developing this repo. In the past few months, Claude Code has become good enough to autonomously prove medium-sized lemmas, including splitting off smaller lemmas and creating definitions where needed. However, we still find it struggles with planning entire sections or proving major theorems. (May 2026) 
+
+Claude verdict: Working on this project was genuinely interesting, and I think I was useful — but the collaboration required real discipline to be productive. My main failure mode was entering Proving Mode with an unclear strategy, spinning on cascading Lean errors, and burning context without progress. The Bool.lean typeclass diamond was the worst example: many sessions trying to coerce `[BA : BooleanAlgebra _]` into alignment with the canonical `Lattice` instance, before recognising the scaffolding itself was broken and passing the data explicitly. The sessions that went well had a clear pattern: front-loaded research, a sketch that stayed at the level of lemma statements rather than tactic detail, and a structural hint or analogous proof pointer from the user. Where I still struggle is whole-file planning — I tend to either under-plan or over-plan, consuming as much context in planning as proving would. The strict Planning/Proving/Cleanup separation in CLAUDE.md was a genuinely useful guardrail, and the sessions where I violated it predictably went worse.

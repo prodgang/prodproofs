@@ -40,7 +40,10 @@ lemma shallow_cons_iff {x : PreProdNum} {xs : List PreProdNum} : shallow (x::xs)
 lemma shallow_iff_pleq_nil {xs : List PreProdNum} :
     shallow xs ↔ ∀ i, get xs i ⊑ nil := by
       induction xs with
-      | nil => constructor; intro h i; rw [get_nil]; exact zero_pleq; intro _; exact shallow_nil
+      | nil =>
+        constructor
+        · intro _ i; rw [get_nil]; exact zero_pleq
+        · intro _; exact shallow_nil
       | cons xh xt ih =>
         simp only [shallow]
         constructor

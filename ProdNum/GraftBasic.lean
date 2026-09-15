@@ -47,13 +47,11 @@ infixl:70 " ⊔ " => graft
 
 
 @[simp]
-lemma zero_graft (x : PreProdNum) : zero ⊔ x = x := by simp only [graft]
+lemma zero_graft (x : PreProdNum) : zero ⊔ x = x := by simp [graft]
 
 @[simp]
 lemma graft_zero (x : PreProdNum) : x ⊔ zero = x := by
-  cases x <;> simp only [graft]
-
-
+  cases x <;> simp [graft]
 
 @[simp]
 lemma graft_list_nil_right (xs : List PreProdNum) : graft_list xs [] = xs := by
@@ -61,39 +59,36 @@ lemma graft_list_nil_right (xs : List PreProdNum) : graft_list xs [] = xs := by
 
 @[simp]
 lemma graft_list_nil_left (xs : List PreProdNum) : graft_list [] xs = xs := by
-  simp only [graft_list]
+  simp [graft_list]
 
 @[simp]
 lemma brak_graft_nil_eq_self {xs : List PreProdNum} : (brak xs) ⊔ nil = brak xs := by
-  simp only [graft, graft_list_nil_right]
-
+  simp [graft]
 
 @[simp]
-lemma brak_nil_graft_eq_self (xs : List PreProdNum) : nil ⊔ (brak xs) = brak xs := by
-  simp only [graft, graft_list_nil_left]
+lemma brak_nil_graft_eq_self {xs : List PreProdNum} : nil ⊔ (brak xs) = brak xs := by
+  simp [graft]
 
 
 @[simp]
 lemma graft_nil_eq_self (x : PreProdNum) (hnz: x ≠ zero) : x ⊔ nil = x := by
   cases x
-  · simp only [zero_graft, reduceCtorEq]; contradiction
-  · simp only [brak_graft_nil_eq_self]
-
+  · simp [zero_graft]; contradiction
+  · exact brak_graft_nil_eq_self
 
 @[simp]
 lemma nil_graft_eq_self {x : PreProdNum} (hnx : x ≠ zero) : nil ⊔ x = x := by
   cases x
-  · simp only [graft_zero, reduceCtorEq]; contradiction
-  · simp only [brak_nil_graft_eq_self]
-
+  · simp [graft_zero]; contradiction
+  · exact brak_nil_graft_eq_self
 
 
 lemma brak_graft_brak_ne_zero (xs ys : List PreProdNum) : (brak xs) ⊔ (brak ys) ≠ zero := by
-  simp only [graft, ne_eq, reduceCtorEq, not_false_eq_true]
+  simp [graft]
 
 
 lemma cons_graft_cons {xs ys : List PreProdNum} {x y : PreProdNum} : (brak (x::xs)) ⊔ (brak (y::ys)) = brak ((x ⊔ y) :: graft_list xs ys) := by
-  simp only [graft, graft_list]
+  simp [graft, graft_list]
 
 lemma get_graft_list (xs ys : List PreProdNum) (i : ℕ) :
     get (graft_list xs ys) i = graft (get xs i) (get ys i) := by
@@ -104,7 +99,7 @@ lemma get_graft_list (xs ys : List PreProdNum) (i : ℕ) :
     | nil => simp only [graft_list, get_nil, graft_zero]
     | cons yh yt =>
       simp only [graft_list]; cases i with
-      | zero => simp only [get_cons_zero]
+      | zero => exact get_cons_zero
       | succ n => simp only [get_cons_succ, ih]
 
 theorem graft_idem (x : PreProdNum) : x ⊔ x = x := by
@@ -121,12 +116,8 @@ theorem graft_comm (x y : PreProdNum) : x ⊔ y = y ⊔ x := by
   apply PreProdNum.induction_list₂
   case h_zero_left => simp only [zero_graft, graft_zero, implies_true]
   case h_zero_right => simp only [zero_graft, graft_zero, implies_true]
-  case h_nil_left =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, nil_graft_eq_self, graft_nil_eq_self,
-      implies_true]
-  case h_nil_right =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, graft_nil_eq_self, nil_graft_eq_self,
-      implies_true]
+  case h_nil_left => simp
+  case h_nil_right => simp
   case h_cons_cons =>
     intro x y xs ys hx hxs
     simp only [graft, graft_list, brak.injEq, List.cons.injEq] at hxs ⊢
@@ -140,15 +131,9 @@ theorem graft_assoc (x y z : PreProdNum) : (x ⊔ y) ⊔ z = x ⊔ (y ⊔ z):= b
   case h_zero_left => simp only [zero_graft, implies_true]
   case h_zero_mid => simp only [zero_graft, graft_zero, implies_true]
   case h_zero_right => simp only [graft_zero, implies_true]
-  case h_nil_left =>
-    simp only [ne_eq, brak_graft_brak_ne_zero, not_false_eq_true, nil_graft_eq_self, brak_ne_zero,
-      implies_true]
-  case h_nil_mid =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, nil_graft_eq_self, graft_nil_eq_self,
-      implies_true]
-  case h_nil_right =>
-    simp only [graft, graft_list_nil_right, ne_eq, brak_ne_zero, not_false_eq_true,
-      graft_nil_eq_self, implies_true]
+  case h_nil_left => simp [nil_graft_eq_self, brak_graft_brak_ne_zero]
+  case h_nil_mid => simp
+  case h_nil_right => simp [graft_nil_eq_self, brak_graft_brak_ne_zero]
   case h_cons_cons_cons =>
     intros x y z xs ys zs hx hxs
     simp only [graft, graft_list, brak.injEq, List.cons.injEq] at hxs ⊢
@@ -178,13 +163,13 @@ theorem graft_respects_equiv {x x' y y' : PreProdNum} (hx : x.equiv x') (hy : y.
   revert x x' y y'
   apply induction_list₄
   case h_zero1 =>
-    intro x y z h1 h2; rw [equiv_zero_eq_zero h1]; simp only [zero_graft]; exact h2
+    intro x y z h1 h2; rw [equiv_zero_eq_zero h1]; rw [zero_graft]; exact h2
   case h_zero2 =>
-    intro x y z h1 h2; rw [zero_equiv_eq_zero h1]; simp only [zero_graft]; exact h2
+    intro x y z h1 h2; rw [zero_equiv_eq_zero h1]; rw [zero_graft]; exact h2
   case h_zero3 =>
-    intro x y z h1 h2; rw [equiv_zero_eq_zero h2]; simp only [graft_zero]; exact h1
+    intro x y z h1 h2; rw [equiv_zero_eq_zero h2]; rw [graft_zero, graft_zero]; exact h1
   case h_zero4 =>
-    intro x y z h1 h2; rw [zero_equiv_eq_zero h2]; simp only [graft_zero]; exact h1
+    intro x y z h1 h2; rw [zero_equiv_eq_zero h2]; rw [graft_zero, graft_zero]; exact h1
   case h_nil1 =>
     intro xs ys zs h1 h2
     simp only [brak_nil_graft_eq_self]
@@ -213,7 +198,7 @@ theorem graft_respects_equiv {x x' y y' : PreProdNum} (hx : x.equiv x') (hy : y.
     simp only [cons_graft_cons]
     obtain ⟨h1h, h1t⟩ := cons_equiv_cons_iff.mpr h1
     obtain ⟨h2h, h2t⟩ := cons_equiv_cons_iff.mpr h2
-    simp only [graft] at hs
+    rw [graft] at hs
     exact cons_equiv_cons_iff.mp ⟨h h1h h2h, hs h1t h2t⟩
 
 

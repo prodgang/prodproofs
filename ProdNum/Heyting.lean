@@ -78,7 +78,7 @@ lemma himp_adjunction {x a b c : PreProdNum} (ha : a ⊑ x) :
   induction y using PreProdNum.induction_list
   case h_zero =>
     intro a b c ha
-    rw [pleq_zero_eq_zero ha]; simp only [himp, zero_pleq, zero_prune]
+    rw [pleq_zero_eq_zero ha]; simp [himp, zero_pleq, zero_prune]
   case h_nil =>
     intro a b c ha
     cases a <;> cases b <;> cases c
@@ -173,8 +173,6 @@ instance (x : ProdNum) : BoundedOrder (Downset x) where
   bot    := ⟨ProdNum.zero, pleq_iff_downset.mp (zero_le x)⟩
   bot_le := fun a ↦ zero_le a.val
 
-
-
 lemma le_mk_iff {v : ProdNum} {y : PreProdNum} : v ≤ mk y ↔ (rep v) ⊑ y := by
   rw [← pleq_iff_le]
   conv_lhs => rw [← mk_rep_eq (q := v)]
@@ -187,7 +185,7 @@ lemma inf_le_iff_pleq {a b c : ProdNum} : prune a b ≤ c ↔ (rep a ⊓ rep b) 
   conv_lhs => rw [← mk_rep_eq (q := c)]
   exact mk_pleq_mk_iff
 
-/-- Restricts `himp` to the subtype `Downset x`-/
+/-- Restricts `himp` to the subtype `Downset x`. -/
 def himp_downset (x : ProdNum) (a b : Downset x) : Downset x :=
   ⟨mk (PreProdNum.himp (rep x) (rep a.1) (rep b.1)),
    pleq_iff_downset.mp (pleq_iff_le.mp (by

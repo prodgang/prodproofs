@@ -31,6 +31,7 @@ private lemma append_eq_imp_eq_eq {xs ys : List PreProdNum} {x y : PreProdNum}
 
 
 /-! ### Trim -/
+/-- Remove trailing `zero`s from a list of `PreProdNum`. -/
 def trim (xs : List PreProdNum) : List PreProdNum := xs.rdropWhile (. == zero)
 
 
@@ -70,6 +71,7 @@ def normalize : PreProdNum → PreProdNum
   | zero => zero
   | brak xs => brak (trim (List.map normalize xs))
 
+@[simp]
 lemma normalize_zero : normalize zero = zero := by simp only [normalize]
 
 @[simp]
@@ -91,7 +93,7 @@ lemma normalize_idem (x : PreProdNum) : normalize (normalize x) = normalize x :=
     | append_singleton xx x ihxx =>
       simp_all [normalize]
       cases x
-      case zero => simp_all only [trim, normalize_zero, BEq.rfl, List.rdropWhile_concat_pos];
+      case zero => simp_all [trim]
       case brak xx' =>
         simp_all only [normalize, trim_append_brak_eq_self, List.map_append, List.map_map, List.map_cons, List.map_nil]
         rw [← List.append_eq, ← List.append_eq]
@@ -107,6 +109,7 @@ lemma normalize_idem (x : PreProdNum) : normalize (normalize x) = normalize x :=
 
 /-! ### Equivalence relation -/
 
+/-- Two `PreProdNum` values are equivalent if they have the same normal form. -/
 def equiv (x y : PreProdNum) : Prop :=
   normalize x = normalize y
 
@@ -156,6 +159,7 @@ lemma brak_map_normalize (xs : List PreProdNum) :
 
 /-! ### All-zero lists -/
 
+/-- A list is all-zero if it equals `[zero, zero, ..., zero]` of the same length. -/
 def allzero (xs : List PreProdNum ): Prop := xs = List.replicate xs.length zero
 
 /-- `allzero xs` is decidable whenever equality on `PreProdNum` is. -/
@@ -243,7 +247,6 @@ lemma trim_cons {x : PreProdNum} {xs : List PreProdNum} : trim (x::xs) = if (all
       cases xt
       · -- xt = zero
         rw [trim_append_zero, trim_append_zero]
-        --rw [← List.cons_append] at hneg
         have htneg := not_allzero_append_zero hneg
         exact ih htneg
       · -- xt = brak

@@ -47,15 +47,13 @@ lemma brak_ne_zero {xs : List PreProdNum} : brak xs ≠ zero := by
 def get (xs : List PreProdNum) (i : ℕ) : PreProdNum := xs.getD i zero
 
 @[simp] lemma get_nil {i : ℕ} : get [] i = zero := by
-  simp only [get, List.getD_eq_getElem?_getD, List.length_nil, Nat.not_lt_zero, not_false_eq_true,
-    getElem?_neg, Option.getD_none]
+  simp [get]
 
 @[simp] lemma get_cons_zero {x : PreProdNum} {xs : List PreProdNum} : get (x :: xs) 0 = x := by
-  simp only [get, List.getD_eq_getElem?_getD, List.length_cons, Nat.zero_lt_succ, getElem?_pos,
-    List.getElem_cons_zero, Option.getD_some]
+  simp [get]
 
 @[simp] lemma get_cons_succ {x : PreProdNum} {xs : List PreProdNum} {i : ℕ} : get (x :: xs) (i + 1) = get xs i := by
-  simp only [get, List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
+  simp [get]
 
 lemma get_replicate_nil_pos (j : ℕ) :
     get (List.replicate j zero ++ [nil]) j = nil := by

@@ -153,8 +153,8 @@ theorem prune_comm (x y : PreProdNum) : x ⊓ y = y ⊓ x := by
   apply PreProdNum.induction_list₂
   case h_zero_left => simp only [zero_prune, prune_zero, implies_true]
   case h_zero_right => simp only [prune_zero, zero_prune, implies_true]
-  case h_nil_left => simp only [nil_prune_brak_eq_nil, brak_prune_nil_eq_nil, implies_true]
-  case h_nil_right => simp only [brak_prune_nil_eq_nil, nil_prune_brak_eq_nil, implies_true]
+  case h_nil_left => simp
+  case h_nil_right => simp
   case h_cons_cons =>
     intro x y xs ys hx hxs
     simp only [prune, brak.injEq, prune_list, List.cons.injEq] at hxs ⊢
@@ -164,12 +164,12 @@ theorem prune_comm (x y : PreProdNum) : x ⊓ y = y ⊓ x := by
 theorem prune_assoc (x y z : PreProdNum) : (x ⊓ y) ⊓ z = x ⊓ (y ⊓ z) := by
   revert x y z
   apply PreProdNum.induction_list₃
-  case h_zero_left => simp only [zero_prune, implies_true];
+  case h_zero_left => simp only [zero_prune, implies_true]
   case h_zero_mid => simp only [zero_prune, prune_zero, implies_true]
   case h_zero_right => simp only [prune_zero, implies_true]
-  case h_nil_left => simp only [prune, prune_list_nil_left, nil_prune_brak_eq_nil, implies_true];
-  case h_nil_mid => simp only [brak_prune_nil_eq_nil, nil_prune_brak_eq_nil, implies_true]
-  case h_nil_right => simp only [prune, brak_prune_nil_eq_nil, prune_list_nil_right, implies_true]
+  case h_nil_left => simp [prune, nil_prune_brak_eq_nil]
+  case h_nil_mid => simp
+  case h_nil_right => simp [prune, brak_prune_nil_eq_nil]
   case h_cons_cons_cons =>
     intros x y z xs ys zs hx hxs
     simp only [prune, brak.injEq, prune_list, List.cons.injEq] at ⊢ hxs
@@ -179,7 +179,7 @@ theorem prune_assoc (x y z : PreProdNum) : (x ⊓ y) ⊓ z = x ⊓ (y ⊓ z) := 
 lemma prune_trim_equiv {xs ys : List PreProdNum} :
     nil.equiv (brak xs) → nil.equiv (brak xs ⊓ brak ys) := by
   intro h1
-  have haz : allzero xs := by exact nil_equiv_brak_iff_allzero.mp h1
+  have haz : allzero xs := nil_equiv_brak_iff_allzero.mp h1
   simp only [allzero_prune_eq_replicate haz]
   simp only [nil_equiv_brak_iff_allzero, allzero, List.length_replicate]
 
@@ -291,7 +291,7 @@ def prune (x y : ProdNum) : ProdNum :=
 
 infixl:70 " ⊓ " => prune
 
-/-- compute on `mk`ed representatives -/
+/-- Core computation rule: prune reduces to mk on representatives. -/
 lemma prune_mk_mk (x y : PreProdNum) : (mk x) ⊓ (mk y) = mk (x ⊓ y) := rfl
 
 /-- Express prune in terms of normalized representatives. -/

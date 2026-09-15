@@ -246,7 +246,8 @@ decreasing_by
 
 
 
--- If the gcd of two interp_lists is 1, then at each index one element must be zero.
+/-- If `Nat.gcd (interp_list xs 0) (interp_list ys 0) = 1`, then at each index `i`,
+    at least one of `get xs i` and `get ys i` is zero. -/
 lemma gcd_one_imp_pointwise_zero {xs ys : List PreProdNum}
     (hgcd : Nat.gcd (interp_list xs 0) (interp_list ys 0) = 1)
     (i : ℕ) : get xs i = zero ∨ get ys i = zero := by

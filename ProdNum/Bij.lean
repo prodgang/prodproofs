@@ -69,6 +69,7 @@ lemma brak_equiv_elementwise {xs ys : List PreProdNum}
 
 /-! ### Injectivity -/
 
+/-- Equal interpretations imply equivalence: `interp x = interp y → x.equiv y`. -/
 theorem interp_inj {x y : PreProdNum} : interp x = interp y → x.equiv y := by
   revert y
   induction x using induction with
@@ -121,6 +122,7 @@ lemma brak_equiv_get_equiv {xs ys : List PreProdNum}
 
 
 
+/-- `interp` is surjective: `interp (fromNat n) = n`. -/
 theorem interp_fromNat (n : ℕ) : interp (fromNat n) = n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -155,13 +157,14 @@ theorem interp_fromNat (n : ℕ) : interp (fromNat n) = n := by
             simp only [interp]
             exact (Nat.factorization_eq_zero_of_lt (by grind only [!prime_index_lt])).symm
 
-        · simp only [Nat.factorization_eq_zero_of_not_prime _ hp]
+        · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 end PreProdNum
 
 namespace ProdNum
 
 
+/-- `ProdNum.interp` is a bijection. -/
 theorem interp_bijective : Function.Bijective interp := by
   constructor
   · apply Quotient.ind₂; intro x y h

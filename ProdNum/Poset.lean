@@ -86,9 +86,6 @@ lemma pleq_head_tail_imp_pleq_cons {x y : PreProdNum} {xs ys : List PreProdNum }
   simp_all only [pleq, pleq_list, and_self]
 
 
-
-
-
 lemma replicate_zero_pleq_brak {n: ℕ } (xs : List PreProdNum): brak (List.replicate n zero) ⊑ brak xs := by
   simp only [pleq]
   induction n generalizing xs with
@@ -186,9 +183,6 @@ lemma brak_pleq_brak_get {xs ys : List PreProdNum} (h : brak xs ⊑ brak ys) (i 
       | succ j => simp only [get_cons_succ]; exact ih ht j
 
 
-
-
-
 /-- Reflexivity of `⊑`. -/
 theorem pleq_refl {x : PreProdNum }: x ⊑ x := by
   revert x
@@ -214,11 +208,11 @@ theorem pleq_antisymm {x y : PreProdNum} (h1 : x ⊑ y) (h2 : y ⊑ x) : x.equiv
   case h_nil_left =>
     intro ys h1 h2
     rw [brak_pleq_nil_iff_allzero.mp h2]
-    simp only [equiv, normalize, List.map_nil, trim_nil, List.map_replicate, normalize_zero, trim_replicate_zero_eq_nil]
+    simp [equiv, normalize, trim_replicate_zero_eq_nil]
   case h_nil_right =>
     intro ys h1 h2
     rw [brak_pleq_nil_iff_allzero.mp h1]
-    simp only [equiv, normalize, List.map_nil, trim_nil, List.map_replicate, normalize_zero, trim_replicate_zero_eq_nil]
+    simp [equiv, normalize, trim_replicate_zero_eq_nil]
   case h_cons_cons =>
     intro x y xs ys hx hxs hleq hleq2
     obtain ⟨hxy,h_xs_ys⟩ := cons_pleq_cons_iff.mp hleq
@@ -243,11 +237,10 @@ theorem pleq_transitivity {x y z : PreProdNum} (hxy : x ⊑ y) (hyz : y ⊑ z) :
     exact brak_pleq_nil_iff_allzero.mpr
       (allzero_of_brak_pleq_allzero (brak_pleq_nil_iff_allzero.mp hl2) hl1)
   case h_cons_cons_cons =>
-      intro x y z xs ys zs hx hxs hl1 hl2
-      obtain ⟨hxy, hxsys⟩ := cons_pleq_cons_iff.mp hl1
-      obtain ⟨hyz, hyszs⟩ := cons_pleq_cons_iff.mp hl2
-
-      exact pleq_head_tail_imp_pleq_cons (hx hxy hyz) (hxs hxsys hyszs)
+    intro x y z xs ys zs hx hxs hl1 hl2
+    obtain ⟨hxy, hxsys⟩ := cons_pleq_cons_iff.mp hl1
+    obtain ⟨hyz, hyszs⟩ := cons_pleq_cons_iff.mp hl2
+    exact pleq_head_tail_imp_pleq_cons (hx hxy hyz) (hxs hxsys hyszs)
 
 
 /-- `x ⊑ y ↔ (x ⊓ y).equiv x`: the order is characterized by the meet. -/
@@ -262,9 +255,7 @@ theorem pleq_prune_iff { x y : PreProdNum } : x ⊑ y ↔ (x ⊓ y).equiv x := b
       intro xs hleq
       have haz := brak_pleq_nil_iff_allzero.mp hleq
       rw [brak_prune_nil_eq_nil, haz]
-      simp only [equiv, normalize_nil, normalize, equiv_zero_eq_zero, List.map_replicate, brak.injEq, List.nil_eq]
-      apply trim_eq_nil_iff.mpr
-      simp only [allzero, List.length_replicate]
+      simp [equiv, normalize, trim_replicate_zero_eq_nil]
     case h_cons_cons =>
       intro xh yh xt yt h ht hcons
       simp only [cons_prune_cons]
@@ -360,7 +351,6 @@ theorem converse_counterexample :
 end PreProdNum
 
 namespace ProdNum
-
 
 /-- Partial order on `ProdNum`: compare normalized representatives componentwise. -/
 def pleq (x y : ProdNum) : Prop :=

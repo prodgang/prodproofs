@@ -68,18 +68,18 @@ lemma prune_compl_list_allzero (xs ys : List PreProdNum) :
       rw [allzero, List.length_cons, List.replicate_succ, List.cons.injEq]
       refine ⟨?_, ih xt⟩
       split_ifs with h
-      · simp only [h, zero_prune]
-      · simp only [prune_zero]
+      · rw [h]; exact zero_prune xh
+      · exact prune_zero yh
 
 lemma graft_compl_list_equiv_xs {xs ys : List PreProdNum} (hs : shallow xs)
     (hle : brak ys ⊑ brak xs) :
     (brak (graft_list ys (compl_list xs ys))).equiv (brak xs) := by
   induction ys generalizing xs with
-  | nil => simp only [compl_list_nil, graft_list_nil_left, equiv_refl]
+  | nil => simp [equiv_refl]
   | cons yh yt ih =>
     cases xs with
     | nil =>
-      simp only [compl_list, graft_list_nil_right]
+      simp [compl_list]
       exact brak_equiv_nil_iff_allzero.mpr (brak_pleq_nil_iff_allzero.mp hle)
     | cons xh xt =>
       simp only [compl_list, graft_list]
@@ -149,7 +149,7 @@ lemma nzd_rep_ne_zero (x : ProdNum) (a : NonZeroDownset x) : a.val.rep ≠ PrePr
   intro h
   have hle : (nil : ProdNum) ⊑ a.val := pleq_iff_le.mpr a.2.1
   rw [← mk_rep_eq (q := a.val), h] at hle
-  exact absurd (mk_pleq_mk_iff.mp hle) (by simp only [PreProdNum.pleq, not_false_eq_true])
+  exact absurd (mk_pleq_mk_iff.mp hle) (by simp [PreProdNum.pleq])
 
 /-- The representative of an element of `NonZeroDownset x` is a `brak`. -/
 lemma nzd_exists_brak_rep {x : ProdNum} (a : NonZeroDownset x) :
@@ -173,17 +173,21 @@ private instance nzd_boundedOrder (x : ProdNum) (hx : shallow x) : BoundedOrder 
   bot    := ⟨nil, ⟨le_refl nil, shallow_nil_le hx⟩⟩
   bot_le := fun a ↦ a.2.1
 
+private def repList : PreProdNum → List PreProdNum
+  | brak xs  => xs
+  | .zero    => []
+
+@[simp] private lemma repList_brak {xs : List PreProdNum} : repList (brak xs) = xs := rfl
+
 /-- The Boolean complement of `a` in `NonZeroDownset x`: computed via `compl_list`
     on the normalized representatives. -/
 def compl_fn (x : ProdNum) (a : NonZeroDownset x) : ProdNum :=
-  mk (brak (compl_list
-    (match x.rep with | PreProdNum.brak xs => xs | PreProdNum.zero => [])
-    (match a.val.rep with | PreProdNum.brak ys => ys | PreProdNum.zero => [])))
+  mk (brak (compl_list (repList x.rep) (repList a.val.rep)))
 
 private lemma compl_fn_eq {x : ProdNum} (xs : List PreProdNum) (hxrep : x.rep = brak xs)
     (a : NonZeroDownset x) (ys : List PreProdNum) (harep : a.val.rep = brak ys) :
     compl_fn x a = mk (brak (compl_list xs ys)) := by
-  simp only [compl_fn, hxrep, harep]
+  simp [compl_fn, hxrep, harep]
 
 lemma compl_fn_prune {x : ProdNum} (hnil : nil ≤ x) (a : NonZeroDownset x) :
     ProdNum.prune a.val (compl_fn x a) = nil := by
@@ -219,9 +223,7 @@ private lemma singleton_j_rep (i : ℕ) :
   have : (singleton_j i).rep = PreProdNum.normalize
       (PreProdNum.brak (List.replicate i PreProdNum.zero ++ [PreProdNum.nil])) := rfl
   rw [this, PreProdNum.normalize]
-  simp only [List.map_append, List.map_replicate, PreProdNum.normalize_zero,
-             List.map_cons, List.map_nil, PreProdNum.normalize_nil]
-  congr 1
+  simp
   exact trim_append_brak_eq_self _ _
 
 theorem lem_iff_shallow {x : ProdNum} (hnil : nil ≤ x) :
@@ -229,8 +231,7 @@ theorem lem_iff_shallow {x : ProdNum} (hnil : nil ≤ x) :
   obtain ⟨xs, hxrep⟩ := exists_brak_rep_of_nil_le hnil
   constructor
   · intro h_lem
-    simp only [ProdNum.shallow, hxrep]
-    rw [shallow_iff_pleq_nil]
+    simp only [ProdNum.shallow, hxrep, shallow_iff_pleq_nil]
     intro i
     by_cases hi : get xs i = PreProdNum.zero
     · rw [hi]; exact zero_pleq

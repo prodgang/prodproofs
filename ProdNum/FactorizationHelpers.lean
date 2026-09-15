@@ -28,7 +28,7 @@ lemma primes_distinct {n m : ℕ} (h : n ≠ m) : Nat.nth Nat.Prime n ≠ Nat.nt
 
 lemma factorization_add {p n m : ℕ} :
     (n.factorization + m.factorization) p = n.factorization p + m.factorization p := by
-  simp only [Nat.factorization, Finsupp.coe_add, Finsupp.coe_mk, Pi.add_apply]
+  simp [Nat.factorization]
 
 /-- If `n.factorization p ≠ 0` then `p ∣ n`. -/
 lemma dvd_of_factorization_ne_zero {n p : ℕ} (h : n.factorization p ≠ 0) : p ∣ n := by

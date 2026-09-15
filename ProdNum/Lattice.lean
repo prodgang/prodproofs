@@ -31,15 +31,9 @@ theorem inf_sup_left (x y z : PreProdNum) : x ⊓ (y ⊔ z) = (x ⊓ y) ⊔ (x �
   case h_zero_left => simp only [zero_prune, graft_zero, implies_true]
   case h_zero_mid => simp only [zero_graft, prune_zero, implies_true]
   case h_zero_right => simp only [graft_zero, prune_zero, implies_true]
-  case h_nil_left =>
-    simp only [graft, nil_prune_brak_eq_nil, ne_eq, brak_ne_zero, not_false_eq_true,
-      graft_nil_eq_self, implies_true]
-  case h_nil_mid =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, nil_graft_eq_self,
-      brak_prune_nil_eq_nil, brak_prune_brak_ne_zero, implies_true]
-  case h_nil_right =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, graft_nil_eq_self,
-      brak_prune_nil_eq_nil, brak_prune_brak_ne_zero, implies_true]
+  case h_nil_left => simp [graft, nil_prune_brak_eq_nil]
+  case h_nil_mid => simp [nil_graft_eq_self, brak_prune_nil_eq_nil, brak_prune_brak_ne_zero]
+  case h_nil_right => simp [graft_nil_eq_self, brak_prune_nil_eq_nil, brak_prune_brak_ne_zero]
   case h_cons_cons_cons =>
     intros _ _ _ _ _ _ hx hxs
     simp only [prune, graft, brak.injEq, graft_list, prune_list, List.cons.injEq] at hxs ⊢
@@ -52,12 +46,8 @@ theorem sup_inf_self (x y : PreProdNum) : x ⊔ (x ⊓ y) = x := by
   apply PreProdNum.induction_list₂
   case h_zero_left => simp only [zero_prune, graft_zero, implies_true]
   case h_zero_right => simp only [prune_zero, graft_zero, implies_true]
-  case h_nil_left =>
-    simp only [nil_prune_brak_eq_nil, ne_eq, brak_ne_zero, not_false_eq_true,
-      graft_nil_eq_self, implies_true]
-  case h_nil_right =>
-    simp only [brak_prune_nil_eq_nil, ne_eq, brak_ne_zero, not_false_eq_true,
-      graft_nil_eq_self, implies_true]
+  case h_nil_left => simp [nil_prune_brak_eq_nil, graft_nil_eq_self]
+  case h_nil_right => simp [brak_prune_nil_eq_nil, graft_nil_eq_self]
   case h_cons_cons =>
     intro x y xs ys hx hxs
     simp only [graft, prune, brak.injEq, prune_list, graft_list, List.cons.injEq] at hxs ⊢
@@ -69,12 +59,8 @@ theorem inf_sup_self (x y : PreProdNum) : x ⊓ (x ⊔ y) = x := by
   apply PreProdNum.induction_list₂
   case h_zero_left => simp only [zero_graft, zero_prune, implies_true]
   case h_zero_right =>  intro x; simp only [graft_zero, prune_idem]
-  case h_nil_left =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, nil_graft_eq_self,
-      nil_prune_brak_eq_nil, implies_true]
-  case h_nil_right =>
-    simp only [ne_eq, brak_ne_zero, not_false_eq_true, graft_nil_eq_self,
-      prune_idem, implies_true]
+  case h_nil_left => simp [nil_graft_eq_self, nil_prune_brak_eq_nil]
+  case h_nil_right => simp [graft_nil_eq_self, prune_idem]
   case h_cons_cons =>
     intro x y xs ys hx hxs
     simp only [prune, graft, brak.injEq, graft_list, prune_list, List.cons.injEq] at hxs ⊢
@@ -96,7 +82,6 @@ theorem sup_inf_self (x y : ProdNum) : x ⊔ (x ⊓ y) = x := by
 theorem inf_sup_self (x y : ProdNum) : x ⊓ (x ⊔ y) = x := by
   apply (lift_eq₂ PreProdNum.inf_sup_self) x y
 
-
 /-- `⊔` on `ProdNum` is graft. -/
 instance : Max ProdNum := ⟨graft⟩
 /-- `⊓` on `ProdNum` is prune. -/
@@ -115,7 +100,7 @@ instance : Lattice ProdNum := Lattice.mk'
 instance : DistribLattice ProdNum := DistribLattice.ofInfSupLe
   fun x y z ↦ le_of_eq (inf_sup_left x y z)
 
-
+/-- `x ⊑ y ↔ x ≤ y`: the PreProdNum order `⊑` agrees with the lattice order on `ProdNum`. -/
 lemma pleq_iff_le {x y : ProdNum} : x ⊑ y ↔ x ≤ y :=
   pleq_prune_iff.trans inf_eq_left
 
